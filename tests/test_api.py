@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
 
@@ -90,3 +91,25 @@ class ApiTests(ApiFixture):
                 "/v1/servers", headers={"X-Auth-Token": "reader"}, json={"name": "no"}
             ).status_code,
         )
+
+    def test_state_and_idempotence(self):
+        self.assertEqual(409, self.emit("bad", "succeeded").status_code)
+        self.assertEqual(201, self.emit("start", "running").status_code)
+        self.assertEqual(200, self.emit("start", "running").status_code)
+        self.assertEqual(409, self.emit("start", "failed").status_code)
+        self.assertEqual(201, self.emit("finish", "failed", error="timeout 123").status_code)
+        self.assertEqual(200, self.emit("finish", "failed", error="timeout 123").status_code)
+        self.assertEqual(409, self.emit("again", "running").status_code)
+
+    def test_concurrent_duplicate(self):
+        def post(_):
+            with self.app.test_client() as client:
+                return client.post(
+                    self.path + "/events",
+                    headers=self.headers,
+                    json={"id": "same", "kind": "state", "payload": {"state": "running"}},
+                ).status_code
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            codes = list(executor.map(post, range(4)))
+        self.assertEqual([200, 200, 200, 201], sorted(codes))

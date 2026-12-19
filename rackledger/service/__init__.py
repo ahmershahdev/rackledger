@@ -1,17 +1,19 @@
+import hashlib
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from rackledger.db.models import ArchivedEvent as ArchivedEvent
 from rackledger.db.models import (
+    ArchivedEvent,
     Deployment,
+    Event,
     Server,
+    Step,
     now,
 )
-from rackledger.db.models import Event as Event
 from rackledger.db.models import FailureGroup as FailureGroup
-from rackledger.db.models import Step as Step
 from rackledger.db.models import WebhookDelivery as WebhookDelivery
 
 TRANSITIONS = {
@@ -93,3 +95,97 @@ def transition(deployment, state):
     deployment.state = state
     if state in TERMINAL:
         deployment.finished = now()
+
+
+def digest(event):
+    fields = [
+        event.project,
+        event.deployment_id,
+        event.id,
+        event.sequence,
+        event.kind,
+        event.payload,
+        serialize(event)["recorded"],
+        event.previous_hash,
+    ]
+    return hashlib.sha256(
+        json.dumps(fields, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+def ingest(session, project, identifier, data):
+    deployment = get(session, Deployment, project, identifier, lock=True)
+    event_id = string(data, "id")
+    kind = string(data, "kind", 32)
+    payload = data.get("payload")
+    if not isinstance(payload, dict):
+        raise ServiceError("payload must be an object")
+    allowed = (
+        {"state", "error"} if kind == "state" else {"order", "name", "state", "duration", "error"}
+    )
+    if not payload.keys() <= allowed or any(
+        value is not None and type(value) not in (str, int) for value in payload.values()
+    ):
+        raise ServiceError("Invalid event payload fields")
+    prior = session.get(Event, (event_id, project)) or session.get(
+        ArchivedEvent, (event_id, project)
+    )
+    if prior:
+        if (prior.deployment_id, prior.kind, prior.payload) != (identifier, kind, payload):
+            raise ServiceError("Event id already used with different content", 409)
+        return prior, False
+    if deployment.state in TERMINAL:
+        raise ServiceError("Deployment has finished", 409)
+    if kind == "state":
+        state = string(payload, "state", 20)
+        transition(deployment, state)
+        if state == "failed":
+            string(payload, "error", 4096)
+    elif kind == "step":
+        if deployment.state != "running":
+            raise ServiceError("Steps require a running deployment", 409)
+        order = payload.get("order")
+        duration = payload.get("duration")
+        state = string(payload, "state", 20)
+        if type(order) is not int or not 0 <= order <= 1000000:
+            raise ServiceError("Invalid step order")
+        if type(duration) is not int or not 0 <= duration <= 2147483647:
+            raise ServiceError("duration must be a nonnegative integer in milliseconds")
+        if state not in {"succeeded", "failed", "skipped"}:
+            raise ServiceError("Invalid step state")
+        error = string(payload, "error", 4096) if state == "failed" else None
+        if session.scalar(
+            select(Step.id).where(Step.deployment_id == identifier, Step.order == order)
+        ):
+            raise ServiceError("Step order already recorded", 409)
+        session.add(
+            Step(
+                deployment_id=identifier,
+                order=order,
+                name=string(payload, "name"),
+                state=state,
+                duration=duration,
+                error=error,
+            )
+        )
+    else:
+        raise ServiceError("Unknown event kind")
+    event = Event(
+        id=event_id,
+        project=project,
+        deployment_id=identifier,
+        sequence=deployment.event_count + 1,
+        kind=kind,
+        payload=payload,
+        recorded=now(),
+        previous_hash=deployment.head_hash,
+    )
+    event.digest = digest(event)
+    deployment.event_count = event.sequence
+    deployment.head_hash = event.digest
+    session.add(event)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        raise ServiceError("Event id or step already recorded", 409) from error
+    return event, True
