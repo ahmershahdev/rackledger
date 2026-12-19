@@ -3,6 +3,8 @@
 import sqlalchemy as sa
 from alembic import op
 
+from migrations.event_schema import event_columns
+
 revision = "0002"
 down_revision = "0001"
 branch_labels = None
@@ -14,19 +16,7 @@ def upgrade():
         "deployments",
         sa.Column("archived", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
-    op.create_table(
-        "archived_events",
-        sa.Column("id", sa.String(128), primary_key=True),
-        sa.Column("project", sa.String(128), primary_key=True),
-        sa.Column("deployment_id", sa.String(36), sa.ForeignKey("deployments.id"), nullable=False),
-        sa.Column("sequence", sa.Integer(), nullable=False),
-        sa.Column("kind", sa.String(32), nullable=False),
-        sa.Column("payload", sa.JSON(), nullable=False),
-        sa.Column("recorded", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("previous_hash", sa.String(64), nullable=False),
-        sa.Column("digest", sa.String(64), nullable=False),
-        sa.UniqueConstraint("deployment_id", "sequence"),
-    )
+    op.create_table("archived_events", *event_columns())
 
 
 def downgrade():
