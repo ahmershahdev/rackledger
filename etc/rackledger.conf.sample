@@ -1,0 +1,40 @@
+[DEFAULT]
+
+#
+# From rackledger
+#
+
+# (string value)
+#database_url = sqlite:///rackledger.db
+
+# (string value)
+#tokens = {}
+
+# (string value)
+#secret_key =
+
+# (boolean value)
+#demo = true
+
+# (boolean value)
+#secure_cookies = true
+
+# (boolean value)
+#keystone = false
+
+# (integer value)
+# Minimum value: 1
+#rate_limit = 120
+
+# (string value)
+#public_url = https://rackledger.ahmershah.dev
+
+# (integer value)
+#port = 8000
+
+# IP address of the trusted reverse proxy (string value)
+#trusted_proxy =
+
+# (integer value)
+# Minimum value: 1
+#trusted_proxy_count = 1

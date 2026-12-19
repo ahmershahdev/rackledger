@@ -24,7 +24,7 @@ Target: 2027-03-28. The API behaves like an OpenStack service.
 - [ ] Token authentication; a Keystone middleware option
 - [ ] oslo.policy rules for admin, member and reader, with a test matrix per endpoint
 - [ ] Project isolation: one project never sees another's servers
-- [ ] Configuration through oslo.config with a generated sample file
+- [x] Configuration through oslo.config with a generated sample file
 
 ## M3 OpenStackClient plugin and importers
 
