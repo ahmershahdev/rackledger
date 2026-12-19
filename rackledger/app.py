@@ -3,6 +3,7 @@ import re
 import secrets
 
 from flask import Flask, jsonify
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
 
 from rackledger.api import api
@@ -42,6 +43,8 @@ def create_app(conf=None, *, initialize=False):
     if initialize or db.engine.dialect.name == "sqlite":
         db.initialize()
     app.register_blueprint(api)
+    csrf = CSRFProtect(app)
+    csrf.exempt(api)
 
     @app.errorhandler(ServiceError)
     @app.errorhandler(HTTPException)
@@ -49,6 +52,10 @@ def create_app(conf=None, *, initialize=False):
         status = error.status if isinstance(error, ServiceError) else error.code
         description = str(error) if isinstance(error, ServiceError) else error.description
         return jsonify(error=description), status
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        return errors(ServiceError("Invalid CSRF token", 403))
 
     @app.get("/healthz")
     def health():

@@ -61,3 +61,19 @@ class AuthenticationTests(unittest.TestCase):
             with self.assertRaises(ServiceError):
                 identity()
         app.extensions["db"].engine.dispose()
+
+
+class BrowserCsrfTests(unittest.TestCase):
+    def test_non_api_post_requires_signed_token(self):
+        from flask_wtf.csrf import generate_csrf
+
+        conf = load()
+        conf.set_override("database_url", "sqlite://")
+        app = create_app(conf)
+        app.add_url_rule("/form", "form", generate_csrf, methods=["GET"])
+        app.add_url_rule("/form", "submit", lambda: "accepted", methods=["POST"])
+        client = app.test_client()
+        self.assertEqual(403, client.post("/form").status_code)
+        token = client.get("/form").get_data(as_text=True)
+        self.assertEqual(200, client.post("/form", data={"csrf_token": token}).status_code)
+        app.extensions["db"].engine.dispose()
