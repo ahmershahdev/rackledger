@@ -2,7 +2,7 @@ import json
 import re
 import secrets
 
-from flask import Flask, jsonify
+from flask import Flask, g, jsonify, request
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
 
@@ -47,8 +47,34 @@ def create_app(conf=None, *, initialize=False):
     app.register_blueprint(api)
     csrf = CSRFProtect()
     csrf.init_app(app)
-    # The API relies on explicit token headers, so ambient browser credentials cannot authorize mutations.
+    # API authorization uses explicit request headers and never ambient session cookies.
     csrf.exempt(api)  # NOSONAR
+
+    @app.before_request
+    def microversion():
+        g.version = "1.0"
+        if request.path.startswith("/v1"):
+            header = request.headers.get("OpenStack-API-Version", "")
+            versions = [part.strip().split() for part in header.split(",") if part.strip()]
+            for parts in versions:
+                if parts[0] == "rackledger":
+                    if len(parts) != 2 or not re.fullmatch(
+                        r"latest|[1-9][0-9]*\.(?:0|[1-9][0-9]*)", parts[1]
+                    ):
+                        raise ServiceError("Malformed microversion")
+                    g.version = "1.0" if parts[1] == "latest" else parts[1]
+                    if g.version not in {"1.0"}:
+                        g.version = "1.0"
+                        raise ServiceError("Supported microversions are 1.0", 406)
+
+    @app.after_request
+    def version_headers(response):
+        if request.path.startswith("/v1"):
+            response.headers["OpenStack-API-Version"] = f"rackledger {getattr(g, 'version', '1.0')}"
+            response.headers["OpenStack-API-Minimum-Version"] = "1.0"
+            response.headers["OpenStack-API-Maximum-Version"] = "1.0"
+            response.vary.add("OpenStack-API-Version")
+        return response
 
     @app.errorhandler(ServiceError)
     @app.errorhandler(HTTPException)

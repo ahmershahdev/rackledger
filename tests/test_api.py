@@ -143,3 +143,14 @@ class ApiTests(ApiFixture):
                 query_string={"state": "failed"},
             ).json["items"],
         )
+
+    def test_microversion_discovery(self):
+        response = self.client.get("/v1/")
+        self.assertEqual(200, response.status_code)
+        self.assertEqual("1.0", response.headers["OpenStack-API-Maximum-Version"])
+        self.assertEqual(
+            406,
+            self.client.get(
+                "/v1/", headers={"OpenStack-API-Version": "rackledger 9.9"}
+            ).status_code,
+        )
