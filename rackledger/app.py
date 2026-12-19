@@ -62,17 +62,17 @@ def create_app(conf=None, *, initialize=False):
                         r"latest|[1-9][0-9]*\.(?:0|[1-9][0-9]*)", parts[1]
                     ):
                         raise ServiceError("Malformed microversion")
-                    g.version = "1.0" if parts[1] == "latest" else parts[1]
-                    if g.version not in {"1.0"}:
+                    g.version = "1.1" if parts[1] == "latest" else parts[1]
+                    if g.version not in {"1.0", "1.1"}:
                         g.version = "1.0"
-                        raise ServiceError("Supported microversions are 1.0", 406)
+                        raise ServiceError("Supported microversions are 1.0 through 1.1", 406)
 
     @app.after_request
     def version_headers(response):
         if request.path.startswith("/v1"):
             response.headers["OpenStack-API-Version"] = f"rackledger {getattr(g, 'version', '1.0')}"
             response.headers["OpenStack-API-Minimum-Version"] = "1.0"
-            response.headers["OpenStack-API-Maximum-Version"] = "1.0"
+            response.headers["OpenStack-API-Maximum-Version"] = "1.1"
             response.vary.add("OpenStack-API-Version")
         return response
 

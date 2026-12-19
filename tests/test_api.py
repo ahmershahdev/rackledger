@@ -147,10 +147,38 @@ class ApiTests(ApiFixture):
     def test_microversion_discovery(self):
         response = self.client.get("/v1/")
         self.assertEqual(200, response.status_code)
-        self.assertEqual("1.0", response.headers["OpenStack-API-Maximum-Version"])
+        self.assertEqual("1.1", response.headers["OpenStack-API-Maximum-Version"])
         self.assertEqual(
             406,
             self.client.get(
                 "/v1/", headers={"OpenStack-API-Version": "rackledger 9.9"}
             ).status_code,
+        )
+
+    def test_versions_roles_isolation(self):
+        old = self.client.get(self.path, headers=self.headers)
+        self.assertNotIn("head_hash", old.json)
+        newer = self.client.get(
+            self.path, headers={**self.headers, "OpenStack-API-Version": "rackledger 1.1"}
+        )
+        self.assertIn("head_hash", newer.json)
+        self.assertEqual("1.1", newer.headers["OpenStack-API-Maximum-Version"])
+        self.assertEqual(
+            406,
+            self.client.get(
+                self.path, headers={**self.headers, "OpenStack-API-Version": "rackledger 9.9"}
+            ).status_code,
+        )
+        self.assertEqual(401, self.client.get(self.path).status_code)
+        self.assertEqual(
+            404, self.client.get(self.path, headers={"X-Auth-Token": "other"}).status_code
+        )
+        self.assertEqual(
+            403,
+            self.client.post(
+                "/v1/servers", headers={"X-Auth-Token": "reader"}, json={"name": "denied"}
+            ).status_code,
+        )
+        self.assertEqual(
+            200, self.client.get(self.path, headers={"X-Auth-Token": "reader"}).status_code
         )
