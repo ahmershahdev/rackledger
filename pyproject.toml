@@ -21,6 +21,7 @@ dev = ["tox", "stestr", "Sphinx", "reno", "ruff", "pip-audit", "build"]
 rackledger = "rackledger.config:list_opts"
 
 [project.scripts]
+rackledger = "rackledger.cli:main"
 rackledger-serve = "rackledger.app:main"
 
 [tool.setuptools.packages.find]
