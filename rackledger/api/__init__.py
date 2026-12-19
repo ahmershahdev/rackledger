@@ -31,3 +31,10 @@ def identity():
         if project and actor and project != "demo":
             return {"project": project, "actor": actor, "roles": roles}
     raise ServiceError("A valid authentication token is required", 401)
+
+
+def authorized(rule="read"):
+    entry = identity()
+    if not current_app.extensions["policy"].enforce(rule, {}, entry):
+        raise ServiceError("Permission denied", 403)
+    return entry
