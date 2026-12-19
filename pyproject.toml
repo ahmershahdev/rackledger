@@ -17,6 +17,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["tox", "stestr", "Sphinx", "reno", "ruff", "pip-audit", "build"]
 
+[project.entry-points."oslo.config.opts"]
+rackledger = "rackledger.config:list_opts"
+
 [tool.setuptools.packages.find]
 include = ["rackledger*"]
 
