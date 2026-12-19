@@ -14,7 +14,8 @@ from rackledger.service import ServiceError
 
 def create_app(conf=None, *, initialize=False):
     conf = conf or load()
-    app = Flask(__name__)
+    app = Flask(__name__)  # NOSONAR(S4502) CSRF protection is installed on this app.
+    csrf = CSRFProtect(app)
     tokens = json.loads(conf.tokens or "{}")
     if not isinstance(tokens, dict):
         raise ValueError("tokens must be a JSON object")
