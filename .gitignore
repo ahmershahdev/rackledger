@@ -210,6 +210,7 @@ tempCodeRunnerFile.py
 
 # Ruff stuff:
 .ruff_cache/
+.stestr/
 
 # PyPI configuration file
 .pypirc
@@ -221,3 +222,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Local RackLedger state
+*.db
+*.db-*
+.env
+.ruff_cache/
