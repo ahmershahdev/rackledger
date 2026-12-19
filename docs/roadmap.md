@@ -9,7 +9,7 @@ Target: 2027-02-28. Record a deployment with its steps and read it back through 
 
 - [x] Project skeleton with tox (unit, functional, pep8, docs), stestr and CI
 - [x] Models and Alembic migrations, tested up and down on PostgreSQL
-- [ ] Register servers; create, update and finish deployments through the state machine
+- [x] Register servers; create, update and finish deployments through the state machine
 - [ ] Append-only event ingest with idempotency keys
 - [ ] `GET /v1/servers/{id}/history` with filters and keyset pagination
 - [ ] `rackledger history list` and `rackledger history show` commands
