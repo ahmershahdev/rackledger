@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rackledger"
+version = "0.1.0"
+description = "Auditable deployment history for servers"
+requires-python = ">=3.12"
+dependencies = [
+  "Flask>=3.1.3", "SQLAlchemy>=2.0", "alembic>=1.18",
+  "psycopg[binary]>=3.3", "oslo.config>=10", "oslo.policy>=5",
+  "osc-lib>=4", "cliff>=4", "requests>=2.32", "waitress>=3.0.2",
+  "prometheus-client>=0.24", "keystonemiddleware>=11"
+]
+
+[project.optional-dependencies]
+dev = ["tox", "stestr", "Sphinx", "reno", "ruff", "pip-audit", "build"]
+
+[tool.setuptools.packages.find]
+include = ["rackledger*"]
+
+[tool.setuptools.package-data]
+rackledger = ["templates/*.html", "static/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

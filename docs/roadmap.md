@@ -7,7 +7,7 @@ and the README describes what now works.
 
 Target: 2027-02-28. Record a deployment with its steps and read it back through the API and one command.
 
-- [ ] Project skeleton with tox (unit, functional, pep8, docs), stestr and CI
+- [x] Project skeleton with tox (unit, functional, pep8, docs), stestr and CI
 - [ ] Models and Alembic migrations, tested up and down on PostgreSQL
 - [ ] Register servers; create, update and finish deployments through the state machine
 - [ ] Append-only event ingest with idempotency keys
