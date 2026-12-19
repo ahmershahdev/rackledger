@@ -101,7 +101,14 @@ def history_response(session, project, server=None):
     query = select(Deployment).where(Deployment.project == project)
     if server:
         query = query.where(Deployment.server_id == server)
-    return page(session, query, Deployment, (Deployment.started, Deployment.id))
+    for key in ("state", "source", "image", "actor"):
+        value = request.args.get(key)
+        if value:
+            if len(value) > 256:
+                raise ServiceError("Invalid filter")
+            query = query.where(getattr(Deployment, key) == value)
+    result = page(session, query, Deployment, (Deployment.started, Deployment.id))
+    return result
 
 
 @api.route("/servers", methods=["GET", "POST"])
@@ -159,3 +166,12 @@ def steps(identifier):
         return jsonify(
             page(session, select(Step).where(Step.deployment_id == identifier), Step, (Step.order,))
         )
+
+
+@api.get("/servers/<identifier>/history")
+def history(identifier):
+    """GET /v1/servers/{id}/history — filtered keyset-paginated history."""
+    entry = authorized()
+    with db().transaction() as session:
+        get(session, Server, entry["project"], identifier)
+        return jsonify(history_response(session, entry["project"], identifier))

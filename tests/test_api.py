@@ -113,3 +113,33 @@ class ApiTests(ApiFixture):
         with ThreadPoolExecutor(max_workers=4) as executor:
             codes = list(executor.map(post, range(4)))
         self.assertEqual([200, 200, 200, 201], sorted(codes))
+
+    def test_pagination(self):
+        for name in ("node-2", "node-3"):
+            self.client.post("/v1/servers", headers=self.headers, json={"name": name})
+        first = self.client.get("/v1/servers?limit=1", headers=self.headers).json
+        second = self.client.get(
+            "/v1/servers",
+            query_string={"limit": 1, "marker": first["next_marker"]},
+            headers=self.headers,
+        ).json
+        self.assertNotEqual(first["items"][0]["id"], second["items"][0]["id"])
+        self.assertEqual(
+            400, self.client.get("/v1/servers?limit=101", headers=self.headers).status_code
+        )
+
+    def test_server_history_filter(self):
+        response = self.client.get(
+            f"/v1/servers/{self.server}/history",
+            headers=self.headers,
+            query_string={"state": "queued"},
+        )
+        self.assertEqual(self.deployment, response.json["items"][0]["id"])
+        self.assertEqual(
+            [],
+            self.client.get(
+                f"/v1/servers/{self.server}/history",
+                headers=self.headers,
+                query_string={"state": "failed"},
+            ).json["items"],
+        )
