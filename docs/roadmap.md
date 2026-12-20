@@ -55,7 +55,7 @@ Target: 2027-06-20. Ready for someone else to run.
 - [x] Release notes with reno
 - [x] Security review: authentication, isolation, input limits, dependency audit
 - [x] Demo with seeded failures, screenshots, walkthrough video, portfolio page
-- [ ] Tagged release v1.0.0 with a container image
+- [x] Tagged release v1.0.0 with a container image
 
 
-The release workflow is prepared to publish a version-matched tag after the change has reached main and passed CI.
+[Release v1.0.0](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.0) includes the Docker image and SHA-256 checksum.
