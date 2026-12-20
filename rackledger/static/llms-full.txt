@@ -1,0 +1,28 @@
+# RackLedger
+
+RackLedger records server deployment history, including image, actor, source, state, execution steps, durations and errors. It is an Apache-2.0 portfolio project inspired by OpenStack Ironic and OpenStackClient.
+
+The public overview displays a sample workspace. The authenticated API isolates projects. The minimum API microversion is 1.0; 1.1 additionally exposes the event count and head hash for deployments. Specify OpenStack-API-Version: rackledger 1.1.
+
+## Resources
+
+- GET /v1/ — version discovery
+- GET or POST /v1/servers — list or register servers
+- GET or POST /v1/deployments — list or create deployment records
+- GET /v1/servers/{id}/history — server deployment history
+- GET /v1/deployments/{id} — deployment details
+- GET or POST /v1/deployments/{id}/events — list or ingest events
+- GET /v1/deployments/{id}/steps — execution steps
+- GET /v1/deployments/{id}/verify — event integrity verification
+- GET /v1/failures — failure fingerprints
+- GET /v1/timing?step=NAME — median, p95 and prior period comparison
+- GET /v1/metrics — project-scoped Prometheus metrics
+- GET /v1/servers/{id}/ironic-history — imported Ironic node events
+
+Lists use a bounded limit and marker. Writes require a configured member or admin token. Records are scoped to the authenticated project. Events are idempotent by producer identifier and linked by SHA-256.
+
+Completed chains can be archived while preserving verification. The management CLI can import Ironic node history, verify deployments and deliver signed failure webhooks. The shell emitter and Ansible callback send deployment events.
+
+## Project
+
+Source, setup and roadmap: https://github.com/ahmershahdev/rackledger

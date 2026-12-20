@@ -116,22 +116,12 @@ def deployment_output(row):
     return data
 
 
-def history_response(session, project, server=None):
-    query = select(Deployment).where(Deployment.project == project)
-    if server:
-        query = query.where(Deployment.server_id == server)
-    for key in ("state", "source", "image", "actor"):
-        value = request.args.get(key)
-        if value:
-            if len(value) > 256:
-                raise ServiceError("Invalid filter")
-            query = query.where(getattr(Deployment, key) == value)
-    result = page(session, query, Deployment, (Deployment.started, Deployment.id))
-    if g.version == "1.0":
-        for row in result["items"]:
-            row.pop("head_hash")
-            row.pop("event_count")
-    return result
+@api.get("/")
+def discovery():
+    """GET /v1/ — discover supported microversions."""
+    return jsonify(
+        version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.1"}
+    )
 
 
 @api.route("/servers", methods=["GET", "POST"])
@@ -155,6 +145,51 @@ def deployments():
             row = create_deployment(session, entry["project"], entry["actor"], body())
             return jsonify(deployment_output(row)), 201
         return jsonify(history_response(session, entry["project"]))
+
+
+def history_response(session, project, server=None):
+    query = select(Deployment).where(Deployment.project == project)
+    if server:
+        query = query.where(Deployment.server_id == server)
+    for key in ("state", "source", "image", "actor"):
+        value = request.args.get(key)
+        if value:
+            if len(value) > 256:
+                raise ServiceError("Invalid filter")
+            query = query.where(getattr(Deployment, key) == value)
+    result = page(session, query, Deployment, (Deployment.started, Deployment.id))
+    if g.version == "1.0":
+        for row in result["items"]:
+            row.pop("head_hash")
+            row.pop("event_count")
+    return result
+
+
+@api.get("/servers/<identifier>/history")
+def history(identifier):
+    """GET /v1/servers/{id}/history — filtered keyset-paginated history."""
+    entry = authorized()
+    with db().transaction() as session:
+        get(session, Server, entry["project"], identifier)
+        return jsonify(history_response(session, entry["project"], identifier))
+
+
+@api.get("/servers/<identifier>/ironic-history")
+def ironic_history(identifier):
+    """GET /v1/servers/{id}/ironic-history — imported node events."""
+    entry = authorized()
+    with db().transaction() as session:
+        get(session, Server, entry["project"], identifier)
+        return jsonify(
+            page(
+                session,
+                select(IronicHistory).where(
+                    IronicHistory.project == entry["project"], IronicHistory.server_id == identifier
+                ),
+                IronicHistory,
+                (IronicHistory.created, IronicHistory.id),
+            )
+        )
 
 
 @api.get("/deployments/<identifier>")
@@ -191,21 +226,13 @@ def steps(identifier):
         )
 
 
-@api.get("/servers/<identifier>/history")
-def history(identifier):
-    """GET /v1/servers/{id}/history — filtered keyset-paginated history."""
+@api.get("/deployments/<identifier>/verify")
+def verification(identifier):
+    """GET /v1/deployments/{id}/verify — check every event and the head hash."""
     entry = authorized()
     with db().transaction() as session:
-        get(session, Server, entry["project"], identifier)
-        return jsonify(history_response(session, entry["project"], identifier))
-
-
-@api.get("/")
-def discovery():
-    """GET /v1/ — discover supported microversions."""
-    return jsonify(
-        version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.1"}
-    )
+        row = get(session, Deployment, entry["project"], identifier, lock=True)
+        return jsonify(valid=verify(session, row))
 
 
 @api.get("/failures")
@@ -236,33 +263,6 @@ def step_timing():
         raise ServiceError("Specify a step name and days between 1 and 90")
     with db().transaction() as session:
         return jsonify(timing(session, entry["project"], name, days))
-
-
-@api.get("/deployments/<identifier>/verify")
-def verification(identifier):
-    """GET /v1/deployments/{id}/verify — check every event and the head hash."""
-    entry = authorized()
-    with db().transaction() as session:
-        row = get(session, Deployment, entry["project"], identifier, lock=True)
-        return jsonify(valid=verify(session, row))
-
-
-@api.get("/servers/<identifier>/ironic-history")
-def ironic_history(identifier):
-    """GET /v1/servers/{id}/ironic-history — imported node events."""
-    entry = authorized()
-    with db().transaction() as session:
-        get(session, Server, entry["project"], identifier)
-        return jsonify(
-            page(
-                session,
-                select(IronicHistory).where(
-                    IronicHistory.project == entry["project"], IronicHistory.server_id == identifier
-                ),
-                IronicHistory,
-                (IronicHistory.created, IronicHistory.id),
-            )
-        )
 
 
 @api.get("/metrics")

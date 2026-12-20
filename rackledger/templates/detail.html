@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ server.name }} — RackLedger{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block canonical %}{{ request.path }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('dashboard') }}">Overview</a><span>/</span><span aria-current="page">{{ server.name }}</span></nav>
+<section class="detail-hero"><div><div class="eyebrow">Deployment record</div><h1>{{ server.name }}</h1><p class="intro mono">{{ row.id }}</p></div><span class="status large {{ row.state }}"><i></i>{{ row.state|capitalize }}</span></section>
+<section class="detail-grid">
+  <article class="panel info"><h2>Deployment metadata</h2><dl><dt>Image</dt><dd>{{ row.image }}</dd><dt>Source</dt><dd>{{ row.source }}</dd><dt>Actor</dt><dd>{{ row.actor }}</dd><dt>Started (UTC)</dt><dd>{{ row.started }}</dd><dt>Finished (UTC)</dt><dd>{{ row.finished or 'In progress' }}</dd></dl></article>
+  <article class="panel info"><h2>Event integrity</h2><p class="integrity {{ 'accent' if valid else 'danger' }}">{{ 'Chain verified' if valid else 'Integrity check failed' }}</p><p>{{ row.event_count }} recorded events</p><div class="hash"><span class="secondary">Head hash · SHA-256</span><code>{{ row.head_hash }}</code></div></article>
+</section>
+<section class="panel"><div class="panel-head"><div><h2>Execution steps</h2><p>Recorded in execution order.</p></div></div>
+  <ol class="steps">{% for step in steps %}<li><span class="step-number mono">{{ '%02d'|format(step.order + 1) }}</span><div><strong>{{ step.name }}</strong>{% if step.error %}<p class="danger">{{ step.error }}</p>{% endif %}</div><span class="status {{ step.state }}"><i></i>{{ step.state|capitalize }}</span><span class="mono">{{ step.duration }} ms</span></li>{% else %}<li class="empty">No steps recorded yet.</li>{% endfor %}</ol>
+  {% if next_marker %}<div class="table-footer"><a href="{{ url_for('detail', identifier=row.id, marker=next_marker) }}">Next steps →</a></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -260,3 +261,40 @@ class ApiTests(ApiFixture):
                     select(func.count()).select_from(Deployment).where(Deployment.project == "demo")
                 ),
             )
+
+    def test_web_security(self):
+        first = self.client.get("/")
+        self.assertEqual(200, first.status_code)
+        self.assertIn(b"Every deploy.", first.data)
+        self.assertIn("'strict-dynamic'", first.headers["Content-Security-Policy"])
+        self.assertNotEqual(
+            first.headers["Content-Security-Policy"],
+            self.client.get("/").headers["Content-Security-Policy"],
+        )
+        self.assertEqual("no-store", first.headers["Cache-Control"])
+        css = re.search(rb'href="(/static/app\.css\?v=[a-f0-9]+)"', first.data)
+        self.assertIsNotNone(css)
+        with self.client.get(css.group(1).decode()) as response:
+            self.assertEqual(
+                "public, max-age=31536000, immutable", response.headers["Cache-Control"]
+            )
+        with self.client.get("/static/app.css?v=stale") as response:
+            self.assertEqual(
+                "public, max-age=0, must-revalidate", response.headers["Cache-Control"]
+            )
+        oversized = self.client.post(
+            "/v1/servers", headers=self.headers, json={"name": "x" * 70000}
+        )
+        self.assertEqual(413, oversized.status_code)
+        self.assertEqual(403, self.client.post("/login", data={"token": "member"}).status_code)
+        login = self.client.get("/login")
+        csrf = re.search(rb'name="csrf" value="([^"]+)"', login.data).group(1).decode()
+        self.assertEqual(
+            302, self.client.post("/login", data={"token": "member", "csrf": csrf}).status_code
+        )
+        overview = self.client.get("/")
+        self.assertIn(b"node-1", overview.data)
+        self.assertNotIn(b"edge-fra-01", overview.data)
+        for path in ("/about", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"):
+            with self.client.get(path) as response:
+                self.assertEqual(200, response.status_code)

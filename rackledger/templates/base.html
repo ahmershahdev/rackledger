@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}RackLedger — Deployment intelligence{% endblock %}</title>
+  <meta name="description" content="Trace every server deployment, investigate failed steps, and verify your infrastructure history with RackLedger.">
+  <meta name="theme-color" content="#101411">
+  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  <link rel="canonical" href="{{ public_url }}{% block canonical %}/{% endblock %}">
+  <link rel="icon" type="image/svg+xml" href="{{ asset('mark.svg') }}">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  <meta property="og:title" content="RackLedger — Deployment intelligence">
+  <meta property="og:description" content="A verifiable history of every server deployment.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ public_url }}/">
+  <meta property="og:image" content="{{ public_url }}{{ asset('social.png') }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RackLedger — Deployment intelligence">
+  <meta name="twitter:description" content="A verifiable history of every server deployment.">
+  <meta name="twitter:image" content="{{ public_url }}{{ asset('social.png') }}">
+  <script type="application/ld+json" nonce="{{ nonce }}">{{ {"@context":"https://schema.org","@type":"SoftwareApplication","name":"RackLedger","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","url":public_url,"description":"Auditable deployment history for servers.","license":"https://www.apache.org/licenses/LICENSE-2.0","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}|tojson }}</script>
+  {% block structured %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="{{ url_for('dashboard') }}"><img src="{{ asset('mark.svg') }}" width="34" height="34" alt=""><span>rack<span class="brand-accent">ledger.</span></span></a>
+      <nav aria-label="Main navigation">
+        <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>Overview</a>
+        <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}aria-current="page"{% endif %}>About</a>
+      </nav>
+      <div class="top-right">
+        {% if signed_in %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="text-button">Sign out</button></form>
+        {% elif workspace_access %}<a class="access" href="{{ url_for('login') }}">Connect workspace <span aria-hidden="true">↗</span></a>{% endif %}
+      </div>
+    </div>
+  </header>
+  <main id="main" class="shell">{% block content %}{% endblock %}</main>
+  <footer class="footer shell"><span>RackLedger <span class="muted">/</span> Deployment history, preserved.</span><a href="https://github.com/ahmershahdev/rackledger">Source code ↗</a><span class="mono">API v1.0–1.1</span></footer>
+</body>
+</html>
