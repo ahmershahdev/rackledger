@@ -72,6 +72,15 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(role != "reader", policy.enforce("write", {}, {"roles": [role]}))
 
 
+class ClientTests(unittest.TestCase):
+    def test_typed_page(self):
+        from rackledger.client import Page
+
+        result = Page(items=[{"id": "fixture"}], next_marker=None)
+        self.assertEqual("fixture", result.items[0]["id"])
+        self.assertIsNone(result.next_marker)
+
+
 class BrowserCsrfTests(unittest.TestCase):
     def test_non_api_post_requires_signed_token(self):
         from flask_wtf.csrf import generate_csrf
