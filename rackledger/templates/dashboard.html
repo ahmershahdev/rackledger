@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block robots %}{{ 'noindex, nofollow' if signed_in else 'index, follow' }}{% endblock %}
+{% block content %}
+{% if project == 'demo' %}<section class="hero">
+  <div>
+    <div class="eyebrow"><span class="signal"></span>{{ 'Sample workspace' if project == 'demo' else 'Your workspace' }} <span class="divider">/</span> Deployment intelligence</div>
+    <h1>Every deploy.<br><em>Accounted for.</em></h1>
+    <p class="intro">A complete history of what ran, where it ran, and what happened next. Investigate failures with evidence you can verify.</p>
+  </div>
+  <aside class="hero-side" aria-label="Workspace summary">
+    <div class="hero-side-top"><span class="mono">INFRASTRUCTURE LEDGER</span><span class="small-dot"></span></div>
+    <div class="ledger-art" aria-hidden="true">
+      <div class="ledger-node"><i></i><b></b><b></b><span>01</span></div>
+      <div class="ledger-link"></div>
+      <div class="ledger-node"><i></i><b></b><b></b><span>02</span></div>
+      <div class="ledger-link"></div>
+      <div class="ledger-node current"><i></i><b></b><b></b><span>03</span></div>
+    </div>
+    <div class="hero-side-bottom"><span>Append-only event chain</span><span class="mono accent">SHA-256</span></div>
+  </aside>
+</section>
+<p class="demo-note"><span class="small-dot"></span>You're exploring seeded sample deployments. <a href="{{ url_for('about') }}">How RackLedger works →</a></p>
+{% else %}<section class="detail-hero"><div><div class="eyebrow"><span class="signal"></span>Project {{ project }}</div><h1>Deployment overview</h1><p class="intro">Track runs, inspect failures and verify your event history.</p></div></section>{% endif %}
+<section class="stats" aria-label="Deployment summary">
+  <article><span>Total deployments</span><strong>{{ total }}</strong><small>Across {{ servers }} registered servers</small></article>
+  <article><span>Successful</span><strong class="accent">{{ totals.get('succeeded', 0) }}</strong><small>{{ ((totals.get('succeeded', 0) / total) * 100)|round|int if total else 0 }}% of all deployments</small></article>
+  <article><span>Failed</span><strong class="danger">{{ totals.get('failed', 0) }}</strong><small>See recurring causes below</small></article>
+  <article><span>In progress</span><strong class="amber">{{ totals.get('running', 0) + totals.get('queued', 0) }}</strong><small>Running or queued</small></article>
+</section>
+<section class="panel" aria-labelledby="history-title">
+  <div class="panel-head"><div><h2 id="history-title">Deployment history</h2><p>Inspect individual runs, steps and event integrity.</p></div>
+    <form class="filters" method="get" action="{{ url_for('dashboard') }}">
+      <label class="search"><span aria-hidden="true">⌕</span><input name="q" aria-label="Search server or image" placeholder="Search server or image" value="{{ search }}" maxlength="128"></label>
+      <label><span class="sr-only">Status</span><select name="state"><option value="">All statuses</option>{% for option in ['succeeded','failed','running','queued','cancelled'] %}<option value="{{ option }}" {% if state == option %}selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}</select></label>
+      <button type="submit" class="button">Filter</button>
+      {% if search or state %}<a class="clear" href="{{ url_for('dashboard') }}">Clear</a>{% endif %}
+    </form>
+  </div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Server / image</th><th>Status</th><th>Source</th><th>Started (UTC)</th><th>Events</th><th><span class="sr-only">Details</span></th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td><a class="row-title" href="{{ url_for('detail', identifier=row.id) }}">{{ names[row.server_id] }}</a><span class="secondary mono">{{ row.image }}</span></td>
+      <td><span class="status {{ row.state }}"><i></i>{{ row.state|capitalize }}</span></td>
+      <td class="mono">{{ row.source }}</td><td class="mono date">{{ row.started[:10] }} <span>{{ row.started[11:16] }}</span></td>
+      <td class="mono">{{ row.event_count }}</td><td><a class="row-link" href="{{ url_for('detail', identifier=row.id) }}" aria-label="Inspect {{ names[row.server_id] }}">↗</a></td>
+    </tr>{% else %}<tr><td colspan="6" class="empty">No deployments match your filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="table-footer"><span>{{ rows|length }} record{{ '' if rows|length == 1 else 's' }} shown</span>{% if next_marker %}<a href="{{ url_for('dashboard', marker=next_marker, state=state, q=search) }}">Next page →</a>{% endif %}</div>
+</section>
+<section class="panel failures"><div class="panel-head"><div><h2>Recurring failures</h2><p>Similar failure messages grouped by fingerprint.</p></div></div>
+  {% for group in groups %}<div class="failure-row"><span class="failure-icon" aria-hidden="true">!</span><div><strong>{{ group.message }}</strong><span class="mono secondary">{{ group.fingerprint[:16] }}</span></div><span class="failure-count">{{ group.count }} occurrences</span></div>
+  {% else %}<p class="empty">No failure groups recorded yet.</p>{% endfor %}
+</section>
+{% endblock %}

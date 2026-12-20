@@ -111,5 +111,7 @@ class BrowserCsrfTests(unittest.TestCase):
         client = app.test_client()
         self.assertEqual(403, client.post("/form").status_code)
         token = client.get("/form").get_data(as_text=True)
-        self.assertEqual(200, client.post("/form", data={"csrf_token": token}).status_code)
+        self.assertEqual(
+            200, client.post("/form", data={app.config["WTF_CSRF_FIELD_NAME"]: token}).status_code
+        )
         app.extensions["db"].engine.dispose()
