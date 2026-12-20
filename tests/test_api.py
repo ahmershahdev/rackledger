@@ -7,6 +7,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 from sqlalchemy import create_engine, select
@@ -298,3 +299,58 @@ class ApiTests(ApiFixture):
         for path in ("/about", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"):
             with self.client.get(path) as response:
                 self.assertEqual(200, response.status_code)
+
+    def test_endpoint_policy_matrix_and_injection(self):
+        scoped = [
+            self.path,
+            self.path + "/events",
+            self.path + "/steps",
+            self.path + "/verify",
+            f"/v1/servers/{self.server}/history",
+            f"/v1/servers/{self.server}/ironic-history",
+        ]
+        public_list = [
+            "/v1/servers",
+            "/v1/deployments",
+            "/v1/failures",
+            "/v1/metrics",
+            "/v1/timing?step=Image",
+        ]
+        for path in scoped + public_list:
+            for role in ("admin", "member", "reader"):
+                self.assertEqual(
+                    200, self.client.get(path, headers={"X-Auth-Token": role}).status_code
+                )
+            self.assertEqual(401, self.client.get(path).status_code)
+            expected = 404 if path in scoped else 200
+            self.assertEqual(
+                expected, self.client.get(path, headers={"X-Auth-Token": "other"}).status_code
+            )
+        for path, data in [
+            ("/v1/servers", {"name": "reader-only"}),
+            ("/v1/deployments", {"server_id": self.server, "image": "x", "source": "test"}),
+            (
+                self.path + "/events",
+                {"id": "denied", "kind": "state", "payload": {"state": "running"}},
+            ),
+        ]:
+            self.assertEqual(
+                403,
+                self.client.post(path, headers={"X-Auth-Token": "reader"}, json=data).status_code,
+            )
+        name = "'; DROP TABLE servers; --"
+        self.assertEqual(
+            201,
+            self.client.post("/v1/servers", headers=self.headers, json={"name": name}).status_code,
+        )
+        items = self.client.get("/v1/servers", headers=self.headers).json["items"]
+        self.assertIn(name, [item["name"] for item in items])
+        self.assertEqual(2, len(items))
+
+    def test_login_rate_limit(self):
+        with patch("rackledger.app.time.time", return_value=1800000000):
+            for _ in range(15):
+                self.client.get("/login")
+            limited = self.client.get("/login")
+        self.assertEqual(429, limited.status_code)
+        self.assertIn("Retry-After", limited.headers)
