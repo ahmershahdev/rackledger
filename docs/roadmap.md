@@ -52,7 +52,7 @@ Target: 2027-05-23. Answers, not only records.
 Target: 2027-06-20. Ready for someone else to run.
 
 - [x] Sphinx docs: install, operate, API reference generated from the code, microversion history
-- [ ] Release notes with reno
+- [x] Release notes with reno
 - [x] Security review: authentication, isolation, input limits, dependency audit
 - [x] Demo with seeded failures, screenshots, walkthrough video, portfolio page
 - [ ] Tagged release v1.0.0 with a container image

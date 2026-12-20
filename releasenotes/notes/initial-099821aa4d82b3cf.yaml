@@ -1,0 +1,5 @@
+---
+features:
+  - Introduces server registration, deployment history and a versioned event API.
+  - Adds project-scoped token authentication and event chain verification.
+  - Includes a read-only demo dashboard and command-line clients.
