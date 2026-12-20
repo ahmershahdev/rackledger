@@ -1,7 +1,7 @@
 import hashlib
 from datetime import datetime
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy import select, tuple_
 
 from rackledger.db.models import ArchivedEvent, Deployment, Event, Server, Step
@@ -94,7 +94,11 @@ def db():
 
 
 def deployment_output(row):
-    return serialize(row)
+    data = serialize(row)
+    if g.version == "1.0":
+        data.pop("head_hash")
+        data.pop("event_count")
+    return data
 
 
 def history_response(session, project, server=None):
@@ -108,6 +112,10 @@ def history_response(session, project, server=None):
                 raise ServiceError("Invalid filter")
             query = query.where(getattr(Deployment, key) == value)
     result = page(session, query, Deployment, (Deployment.started, Deployment.id))
+    if g.version == "1.0":
+        for row in result["items"]:
+            row.pop("head_hash")
+            row.pop("event_count")
     return result
 
 
@@ -181,5 +189,5 @@ def history(identifier):
 def discovery():
     """GET /v1/ — discover supported microversions."""
     return jsonify(
-        version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.0"}
+        version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.1"}
     )
