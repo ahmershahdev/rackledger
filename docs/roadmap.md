@@ -45,7 +45,7 @@ Target: 2027-05-23. Answers, not only records.
 - [x] Hash chain with a verify command and a test that tampers with a row
 - [x] Retention rules that archive before they delete, and keep the chain verifiable
 - [x] Prometheus metrics and webhooks for failed deployments
-- [ ] Load test: one million events, with the query plans recorded
+- [x] Load test: one million events, with the query plans recorded
 
 ## M5 Documentation and v1.0.0
 
