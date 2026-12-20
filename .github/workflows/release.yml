@@ -3,8 +3,17 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to publish
+        required: true
+        type: string
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
@@ -16,28 +25,49 @@ jobs:
       packages: write
     env:
       GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
       - name: Verify release version and main ancestry
         run: |
           git merge-base --is-ancestor HEAD origin/main
+          test "$(git rev-list -n 1 "refs/tags/$RELEASE_TAG")" = "$(git rev-parse HEAD)"
           python - <<'PY'
           import os, tomllib
           with open("pyproject.toml", "rb") as stream:
               version = tomllib.load(stream)["project"]["version"]
-          if os.environ["GITHUB_REF_NAME"] != "v" + version:
+          if os.environ["RELEASE_TAG"] != "v" + version:
               raise SystemExit("Package version must match release tag")
           PY
-      - name: Publish container
+      - name: Build and publish release archive
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
+          archive="rackledger-$RELEASE_TAG-linux-amd64.tar.gz"
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image" .
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+          fi
+          assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          if grep -Fxq "$archive" <<< "$assets"; then
+            gh release download "$RELEASE_TAG" --pattern "$archive"
+          else
+            docker save "$image" | gzip > "$archive"
+            gh release upload "$RELEASE_TAG" "$archive"
+          fi
+          if ! grep -Fxq "$archive.sha256" <<< "$assets"; then
+            sha256sum "$archive" > "$archive.sha256"
+            gh release upload "$RELEASE_TAG" "$archive.sha256"
+          fi
+      - name: Publish to GitHub Container Registry
+        continue-on-error: true
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -t "$image" .
           docker push "$image"
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
