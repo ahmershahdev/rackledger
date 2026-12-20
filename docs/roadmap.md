@@ -53,6 +53,6 @@ Target: 2027-06-20. Ready for someone else to run.
 
 - [ ] Sphinx docs: install, operate, API reference generated from the code, microversion history
 - [ ] Release notes with reno
-- [ ] Security review: authentication, isolation, input limits, dependency audit
+- [x] Security review: authentication, isolation, input limits, dependency audit
 - [x] Demo with seeded failures, screenshots, walkthrough video, portfolio page
 - [ ] Tagged release v1.0.0 with a container image
