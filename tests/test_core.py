@@ -90,6 +90,7 @@ class CliTests(unittest.TestCase):
         command = HistoryList(Mock(), Mock())
         self.assertEqual("node", command.get_parser("rackledger").parse_args(["node"]).server)
 
+
 class BrowserCsrfTests(unittest.TestCase):
     def test_non_api_post_requires_signed_token(self):
         from flask_wtf.csrf import generate_csrf
