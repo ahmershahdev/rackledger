@@ -14,8 +14,7 @@ from rackledger.service import ServiceError
 
 def create_app(conf=None, *, initialize=False):
     conf = conf or load()
-    app = Flask(__name__)  # NOSONAR(S4502) CSRF protection is installed on this app.
-    csrf = CSRFProtect(app)
+    app = Flask(__name__)
     tokens = json.loads(conf.tokens or "{}")
     if not isinstance(tokens, dict):
         raise ValueError("tokens must be a JSON object")
@@ -44,8 +43,10 @@ def create_app(conf=None, *, initialize=False):
     if initialize or db.engine.dialect.name == "sqlite":
         db.initialize()
     app.register_blueprint(api)
-    csrf = CSRFProtect(app)
-    csrf.exempt(api)
+    csrf = CSRFProtect()
+    csrf.init_app(app)
+    # The API relies on explicit token headers, so ambient browser credentials cannot authorize mutations.
+    csrf.exempt(api)  # NOSONAR
 
     @app.errorhandler(ServiceError)
     @app.errorhandler(HTTPException)
