@@ -91,6 +91,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual("node", command.get_parser("rackledger").parse_args(["node"]).server)
 
 
+class PluginTests(unittest.TestCase):
+    def test_api_version(self):
+        from rackledger.osc import API_NAME, API_VERSIONS
+
+        self.assertEqual("rackledger", API_NAME)
+        self.assertIn("1", API_VERSIONS)
+
+
 class BrowserCsrfTests(unittest.TestCase):
     def test_non_api_post_requires_signed_token(self):
         from flask_wtf.csrf import generate_csrf
