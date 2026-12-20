@@ -39,6 +39,9 @@ rackledger = "rackledger.osc"
 "rackledger history show" = "rackledger.cli:HistoryShow"
 "rackledger history verify" = "rackledger.cli:HistoryVerify"
 
+[tool.vercel]
+entrypoint = "wsgi:app"
+
 [tool.setuptools.packages.find]
 include = ["rackledger*"]
 

@@ -1,0 +1,9 @@
+{
+  "name": "rackledger",
+  "main": "proxy.mjs",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": false,
+  "routes": [
+    {"pattern": "rackledger.ahmershah.dev", "custom_domain": true}
+  ]
+}
