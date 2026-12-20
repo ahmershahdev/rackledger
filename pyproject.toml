@@ -24,6 +24,18 @@ rackledger = "rackledger.config:list_opts"
 rackledger = "rackledger.cli:main"
 rackledger-serve = "rackledger.app:main"
 
+[project.entry-points."openstack.cli.extension"]
+rackledger = "rackledger.osc"
+
+[project.entry-points."openstack.rackledger.v1"]
+"rackledger server list" = "rackledger.cli:ServerList"
+"rackledger server create" = "rackledger.cli:ServerCreate"
+"rackledger deployment list" = "rackledger.cli:DeploymentList"
+"rackledger deployment create" = "rackledger.cli:DeploymentCreate"
+"rackledger deployment show" = "rackledger.cli:HistoryShow"
+"rackledger history list" = "rackledger.cli:HistoryList"
+"rackledger history show" = "rackledger.cli:HistoryShow"
+
 [tool.setuptools.packages.find]
 include = ["rackledger*"]
 
