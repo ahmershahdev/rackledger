@@ -247,3 +247,16 @@ class ApiTests(ApiFixture):
         self.assertIn(
             b"rackledger_events 1.0", self.client.get("/v1/metrics", headers=self.headers).data
         )
+
+    def test_demo_seed_isolated(self):
+        with self.app.extensions["db"].transaction() as store:
+            from sqlalchemy import func, select
+
+            from rackledger.db.models import Deployment
+
+            self.assertEqual(
+                7,
+                store.scalar(
+                    select(func.count()).select_from(Deployment).where(Deployment.project == "demo")
+                ),
+            )

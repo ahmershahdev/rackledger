@@ -8,6 +8,7 @@ from sqlalchemy import select
 from rackledger.config import load
 from rackledger.db import Database
 from rackledger.db.models import Deployment
+from rackledger.demo import seed
 from rackledger.service import verify
 
 
@@ -15,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description="RackLedger administration")
     parser.add_argument("--config-file")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("seed")
     commands.add_parser("init")
     commands.add_parser("token")
     check = commands.add_parser("verify")
@@ -38,6 +40,8 @@ def main():
     db = Database(conf.database_url)
     if args.command == "init":
         db.initialize()
+    elif args.command == "seed":
+        seed(db)
     elif args.command == "archive":
         from rackledger.service.retention import archive
 

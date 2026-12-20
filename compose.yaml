@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: rackledger
+      POSTGRES_USER: rackledger
+      POSTGRES_PASSWORD: ${RACKLEDGER_DB_PASSWORD:?Set RACKLEDGER_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rackledger"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    environment:
+      RACKLEDGER_DATABASE_URL: postgresql+psycopg://rackledger:${RACKLEDGER_DB_PASSWORD}@db/rackledger
+      RACKLEDGER_SECRET_KEY: ${RACKLEDGER_SECRET_KEY:?Set RACKLEDGER_SECRET_KEY}
+      RACKLEDGER_TOKENS: ${RACKLEDGER_TOKENS:-}
+      RACKLEDGER_SECURE_COOKIES: "false"
+      RACKLEDGER_DEMO: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && rackledger-serve"]
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  database:
