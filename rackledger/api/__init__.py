@@ -1,8 +1,8 @@
 import hashlib
 from datetime import datetime
 
-from flask import Blueprint, current_app, g, jsonify, request
-from sqlalchemy import select, tuple_
+from flask import Blueprint, Response, current_app, g, jsonify, request
+from sqlalchemy import func, select, tuple_
 
 from rackledger.db.models import (
     ArchivedEvent,
@@ -263,3 +263,31 @@ def ironic_history(identifier):
                 (IronicHistory.created, IronicHistory.id),
             )
         )
+
+
+@api.get("/metrics")
+def metrics():
+    """GET /v1/metrics — project-scoped Prometheus exposition."""
+    from prometheus_client import CollectorRegistry, Gauge, generate_latest
+
+    entry = authorized()
+    registry = CollectorRegistry()
+    deployments_gauge = Gauge(
+        "rackledger_deployments", "Deployment count by state", ["state"], registry=registry
+    )
+    events_gauge = Gauge("rackledger_events", "Recorded event count", registry=registry)
+    with db().transaction() as session:
+        for state, count in session.execute(
+            select(Deployment.state, func.count())
+            .where(Deployment.project == entry["project"])
+            .group_by(Deployment.state)
+        ):
+            deployments_gauge.labels(state=state).set(count)
+        events_gauge.set(
+            session.scalar(
+                select(func.coalesce(func.sum(Deployment.event_count), 0)).where(
+                    Deployment.project == entry["project"]
+                )
+            )
+        )
+    return Response(generate_latest(registry), mimetype="text/plain; version=0.0.4")

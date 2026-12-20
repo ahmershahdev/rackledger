@@ -27,6 +27,8 @@ def main():
     importer.add_argument("--node", required=True)
     importer.add_argument("--project", required=True)
     importer.add_argument("--server", required=True)
+    webhook = commands.add_parser("deliver-webhooks")
+    webhook.add_argument("--project", required=True)
     args = parser.parse_args()
     if args.command == "token":
         token = secrets.token_urlsafe(48)
@@ -45,6 +47,12 @@ def main():
 
         print(
             f"Imported {import_ironic(db, args.endpoint, os.environ.get('IRONIC_TOKEN'), args.node, args.project, args.server)} records"
+        )
+    elif args.command == "deliver-webhooks":
+        from rackledger.service.integrations import deliver_webhooks
+
+        print(
+            f"Delivered {deliver_webhooks(db, args.project, os.environ['RACKLEDGER_WEBHOOK_URL'], os.environ['RACKLEDGER_WEBHOOK_SECRET'])} webhooks"
         )
     elif args.command == "verify":
         failed = 0

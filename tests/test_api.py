@@ -241,3 +241,9 @@ class ApiTests(ApiFixture):
         self.assertEqual(
             2, len(self.client.get(self.path + "/events", headers=self.headers).json["items"])
         )
+
+    def test_project_metrics(self):
+        self.emit("start", "running")
+        self.assertIn(
+            b"rackledger_events 1.0", self.client.get("/v1/metrics", headers=self.headers).data
+        )
