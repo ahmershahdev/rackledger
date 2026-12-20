@@ -22,7 +22,7 @@ Target: 2027-03-28. The API behaves like an OpenStack service.
 - [ ] Microversion header, version discovery document, and a clear error for an unsupported version
 - [ ] One real change behind a new microversion, with tests for old and new clients
 - [x] Token authentication; a Keystone middleware option
-- [ ] oslo.policy rules for admin, member and reader, with a test matrix per endpoint
+- [x] oslo.policy rules for admin, member and reader, with a test matrix per endpoint
 - [ ] Project isolation: one project never sees another's servers
 - [x] Configuration through oslo.config with a generated sample file
 

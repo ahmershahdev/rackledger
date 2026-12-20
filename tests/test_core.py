@@ -7,6 +7,7 @@ from rackledger.api import identity
 from rackledger.app import create_app
 from rackledger.config import load
 from rackledger.db import Database
+from rackledger.policy import enforcer
 from rackledger.service import ServiceError, create_deployment, register, transition
 
 
@@ -61,6 +62,14 @@ class AuthenticationTests(unittest.TestCase):
             with self.assertRaises(ServiceError):
                 identity()
         app.extensions["db"].engine.dispose()
+
+
+class PolicyTests(unittest.TestCase):
+    def test_role_rules(self):
+        policy = enforcer(load())
+        for role in ("admin", "member", "reader"):
+            self.assertTrue(policy.enforce("read", {}, {"roles": [role]}))
+            self.assertEqual(role != "reader", policy.enforce("write", {}, {"roles": [role]}))
 
 
 class BrowserCsrfTests(unittest.TestCase):
