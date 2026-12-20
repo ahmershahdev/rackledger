@@ -4,8 +4,15 @@ from datetime import datetime
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy import select, tuple_
 
-from rackledger.db.models import ArchivedEvent, Deployment, Event, FailureGroup, Server, Step
-from rackledger.db.models import IronicHistory as IronicHistory
+from rackledger.db.models import (
+    ArchivedEvent,
+    Deployment,
+    Event,
+    FailureGroup,
+    IronicHistory,
+    Server,
+    Step,
+)
 from rackledger.service import (
     ServiceError,
     create_deployment,
@@ -238,3 +245,21 @@ def verification(identifier):
     with db().transaction() as session:
         row = get(session, Deployment, entry["project"], identifier, lock=True)
         return jsonify(valid=verify(session, row))
+
+
+@api.get("/servers/<identifier>/ironic-history")
+def ironic_history(identifier):
+    """GET /v1/servers/{id}/ironic-history — imported node events."""
+    entry = authorized()
+    with db().transaction() as session:
+        get(session, Server, entry["project"], identifier)
+        return jsonify(
+            page(
+                session,
+                select(IronicHistory).where(
+                    IronicHistory.project == entry["project"], IronicHistory.server_id == identifier
+                ),
+                IronicHistory,
+                (IronicHistory.created, IronicHistory.id),
+            )
+        )

@@ -32,7 +32,7 @@ Target: 2027-04-25. Use it from the tools operators already have.
 
 - [x] OpenStackClient plugin: server, deployment and history commands with table, JSON and YAML output
 - [x] Python client library used by the plugin, with typed results
-- [ ] Importer for Ironic node history through its API, safe to run again
+- [x] Importer for Ironic node history through its API, safe to run again
 - [ ] Small event emitter for shell scripts and an Ansible callback
 - [ ] Functional tests that run the real CLI against the Compose stack
 
