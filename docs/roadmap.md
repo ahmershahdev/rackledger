@@ -41,7 +41,7 @@ Target: 2027-04-25. Use it from the tools operators already have.
 Target: 2027-05-23. Answers, not only records.
 
 - [x] Failure fingerprints and groups, with the first and last time seen
-- [ ] Step timing: median, p95 and change against the previous period
+- [x] Step timing: median, p95 and change against the previous period
 - [ ] Hash chain with a verify command and a test that tampers with a row
 - [ ] Retention rules that archive before they delete, and keep the chain verifiable
 - [ ] Prometheus metrics and webhooks for failed deployments

@@ -190,3 +190,25 @@ class ApiTests(ApiFixture):
         self.assertEqual(1, len(rows))
         self.assertEqual(1, rows[0]["count"])
         self.assertIsNotNone(rows[0]["first_seen"])
+
+    def test_step_timing(self):
+        self.emit("start", "running")
+        for order, duration in enumerate([100, 200, 300, 400]):
+            response = self.client.post(
+                self.path + "/events",
+                headers=self.headers,
+                json={
+                    "id": f"step-{order}",
+                    "kind": "step",
+                    "payload": {
+                        "order": order,
+                        "name": "Write",
+                        "state": "succeeded",
+                        "duration": duration,
+                    },
+                },
+            )
+            self.assertEqual(201, response.status_code)
+        data = self.client.get("/v1/timing?step=Write", headers=self.headers).json
+        self.assertEqual(250, data["current"]["median_ms"])
+        self.assertEqual(400, data["current"]["p95_ms"])
