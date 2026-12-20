@@ -1,0 +1,92 @@
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from uuid import uuid4
+
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from rackledger.app import create_app
+from rackledger.config import load
+
+
+class ApiFixture(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        conf = load()
+        database_url = os.environ.get("RACKLEDGER_API_TEST_DATABASE_URL")
+        if database_url:
+            schema = "test_" + uuid4().hex
+            engine = create_engine(database_url)
+            with engine.begin() as connection:
+                connection.execute(CreateSchema(schema))
+
+            def cleanup_schema():
+                with engine.begin() as connection:
+                    connection.execute(DropSchema(schema, cascade=True))
+                engine.dispose()
+
+            self.addCleanup(cleanup_schema)
+            url = make_url(database_url).update_query_dict({"options": f"-csearch_path={schema}"})
+            conf.set_override("database_url", url.render_as_string(hide_password=False))
+        else:
+            conf.set_override("database_url", "sqlite:///" + str(Path(self.temp.name) / "test.db"))
+        conf.set_override("secret_key", "a" * 64)
+        conf.set_override("secure_cookies", False)
+        conf.set_override("rate_limit", 1000)
+        conf.set_override(
+            "tokens",
+            json.dumps(
+                {
+                    hashlib.sha256(token.encode()).hexdigest(): {
+                        "project": project,
+                        "actor": "test",
+                        "roles": [role],
+                    }
+                    for token, project, role in [
+                        ("member", "one", "member"),
+                        ("admin", "one", "admin"),
+                        ("reader", "one", "reader"),
+                        ("other", "two", "member"),
+                    ]
+                }
+            ),
+        )
+        self.app = create_app(conf, initialize=True)
+        self.addCleanup(self.app.extensions["db"].engine.dispose)
+        self.client = self.app.test_client()
+        self.headers = {"X-Auth-Token": "member"}
+        self.server = self.client.post(
+            "/v1/servers", headers=self.headers, json={"name": "node-1"}
+        ).json["id"]
+        self.deployment = self.client.post(
+            "/v1/deployments",
+            headers=self.headers,
+            json={"server_id": self.server, "image": "image", "source": "test"},
+        ).json["id"]
+        self.path = "/v1/deployments/" + self.deployment
+
+    def emit(self, event_id, state, **extra):
+        return self.client.post(
+            self.path + "/events",
+            headers=self.headers,
+            json={"id": event_id, "kind": "state", "payload": {"state": state, **extra}},
+        )
+
+
+class ApiTests(ApiFixture):
+    def test_project_isolation(self):
+        other = {"X-Auth-Token": "other"}
+        self.assertEqual(404, self.client.get(self.path, headers=other).status_code)
+        self.assertEqual([], self.client.get("/v1/servers", headers=other).json["items"])
+        self.assertEqual(
+            403,
+            self.client.post(
+                "/v1/servers", headers={"X-Auth-Token": "reader"}, json={"name": "no"}
+            ).status_code,
+        )

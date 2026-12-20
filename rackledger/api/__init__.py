@@ -1,15 +1,13 @@
 import hashlib
+from datetime import datetime
 
-from flask import Blueprint, current_app, request
+from flask import Blueprint, current_app, jsonify, request
+from sqlalchemy import select, tuple_
 
-from rackledger.db.models import ArchivedEvent as ArchivedEvent
-from rackledger.db.models import Deployment as Deployment
-from rackledger.db.models import Event as Event
+from rackledger.db.models import ArchivedEvent, Deployment, Event, Server, Step
 from rackledger.db.models import FailureGroup as FailureGroup
 from rackledger.db.models import IronicHistory as IronicHistory
-from rackledger.db.models import Server as Server
-from rackledger.db.models import Step as Step
-from rackledger.service import ServiceError
+from rackledger.service import ServiceError, create_deployment, get, register, serialize
 
 api = Blueprint("api", __name__, url_prefix="/v1")
 
@@ -38,3 +36,101 @@ def authorized(rule="read"):
     if not current_app.extensions["policy"].enforce(rule, {}, entry):
         raise ServiceError("Permission denied", 403)
     return entry
+
+
+def body():
+    if not request.is_json:
+        raise ServiceError("Content-Type must be application/json", 415)
+    data = request.get_json()
+    if not isinstance(data, dict):
+        raise ServiceError("Request must be a JSON object")
+    return data
+
+
+def page(session, query, model, ordering=None):
+    try:
+        limit = int(request.args.get("limit", "25"))
+    except ValueError as error:
+        raise ServiceError("Invalid limit") from error
+    if not 1 <= limit <= 100:
+        raise ServiceError("limit must be between 1 and 100")
+    columns = ordering or (model.id,)
+    marker = request.args.get("marker")
+    if marker:
+        if len(marker) > 200:
+            raise ServiceError("Invalid marker")
+        if len(columns) == 2:
+            try:
+                stamp, identifier = marker.split("|", 1)
+                parsed = datetime.fromisoformat(stamp)
+                if parsed.tzinfo is None or len(identifier) != 36:
+                    raise ValueError("Invalid marker")
+                query = query.where(tuple_(*columns) < (parsed, identifier))
+            except ValueError as error:
+                raise ServiceError("Invalid marker") from error
+        elif model in (Step, Event, ArchivedEvent):
+            try:
+                query = query.where(columns[0] > int(marker))
+            except ValueError as error:
+                raise ServiceError("Invalid marker") from error
+        else:
+            query = query.where(columns[0] > marker)
+    query = (
+        query.order_by(*(col.desc() for col in columns))
+        if len(columns) == 2
+        else query.order_by(*columns)
+    )
+    rows = list(session.scalars(query.limit(limit + 1)))
+    next_marker = None
+    if len(rows) > limit:
+        rows.pop()
+        values = serialize(rows[-1])
+        next_marker = "|".join(str(values[column.key]) for column in columns)
+    return {"items": [serialize(row) for row in rows], "next_marker": next_marker}
+
+
+def db():
+    return current_app.extensions["db"]
+
+
+def deployment_output(row):
+    return serialize(row)
+
+
+def history_response(session, project, server=None):
+    query = select(Deployment).where(Deployment.project == project)
+    if server:
+        query = query.where(Deployment.server_id == server)
+    return page(session, query, Deployment, (Deployment.started, Deployment.id))
+
+
+@api.route("/servers", methods=["GET", "POST"])
+def servers():
+    """GET or POST /v1/servers — list or register project servers."""
+    entry = authorized("write" if request.method == "POST" else "read")
+    with db().transaction(write=request.method == "POST") as session:
+        if request.method == "POST":
+            return jsonify(serialize(register(session, entry["project"], body()))), 201
+        return jsonify(
+            page(session, select(Server).where(Server.project == entry["project"]), Server)
+        )
+
+
+@api.route("/deployments", methods=["GET", "POST"])
+def deployments():
+    """GET or POST /v1/deployments — list or create deployment records."""
+    entry = authorized("write" if request.method == "POST" else "read")
+    with db().transaction(write=request.method == "POST") as session:
+        if request.method == "POST":
+            row = create_deployment(session, entry["project"], entry["actor"], body())
+            return jsonify(deployment_output(row)), 201
+        return jsonify(history_response(session, entry["project"]))
+
+
+@api.get("/deployments/<identifier>")
+def deployment(identifier):
+    """GET /v1/deployments/{id} — return a project deployment."""
+    entry = authorized()
+    with db().transaction() as session:
+        row = get(session, Deployment, entry["project"], identifier)
+        return jsonify(deployment_output(row))
