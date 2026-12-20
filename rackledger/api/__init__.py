@@ -175,3 +175,11 @@ def history(identifier):
     with db().transaction() as session:
         get(session, Server, entry["project"], identifier)
         return jsonify(history_response(session, entry["project"], identifier))
+
+
+@api.get("/")
+def discovery():
+    """GET /v1/ — discover supported microversions."""
+    return jsonify(
+        version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.0"}
+    )
