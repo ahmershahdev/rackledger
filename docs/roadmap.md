@@ -43,7 +43,7 @@ Target: 2027-05-23. Answers, not only records.
 - [x] Failure fingerprints and groups, with the first and last time seen
 - [x] Step timing: median, p95 and change against the previous period
 - [x] Hash chain with a verify command and a test that tampers with a row
-- [ ] Retention rules that archive before they delete, and keep the chain verifiable
+- [x] Retention rules that archive before they delete, and keep the chain verifiable
 - [ ] Prometheus metrics and webhooks for failed deployments
 - [ ] Load test: one million events, with the query plans recorded
 

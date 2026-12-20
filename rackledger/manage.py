@@ -18,6 +18,9 @@ def main():
     commands.add_parser("token")
     check = commands.add_parser("verify")
     check.add_argument("--deployment")
+    archive_cmd = commands.add_parser("archive")
+    archive_cmd.add_argument("--days", type=int, required=True)
+    archive_cmd.add_argument("--batch", type=int, default=100)
     args = parser.parse_args()
     if args.command == "token":
         token = secrets.token_urlsafe(48)
@@ -27,6 +30,10 @@ def main():
     db = Database(conf.database_url)
     if args.command == "init":
         db.initialize()
+    elif args.command == "archive":
+        from rackledger.service.retention import archive
+
+        print(f"Archived {archive(db, args.days, args.batch)} deployment chains")
     elif args.command == "verify":
         failed = 0
         with db.transaction() as session:

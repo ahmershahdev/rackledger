@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -13,7 +14,8 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from rackledger.app import create_app
 from rackledger.config import load
-from rackledger.db.models import Event
+from rackledger.db.models import Deployment, Event, now
+from rackledger.service.retention import archive
 
 
 class ApiFixture(unittest.TestCase):
@@ -224,3 +226,18 @@ class ApiTests(ApiFixture):
     def test_verified_chain(self):
         self.emit("start", "running")
         self.assertTrue(self.client.get(self.path + "/verify", headers=self.headers).json["valid"])
+
+    def test_archiving_preserves_integrity_and_idempotency(self):
+        self.emit("start", "running")
+        self.emit("finish", "succeeded")
+        db = self.app.extensions["db"]
+        with db.transaction(write=True) as store:
+            row = store.get(Deployment, self.deployment)
+            row.finished = now() - timedelta(days=3)
+        self.assertEqual(1, archive(db, 1))
+        self.assertEqual(0, archive(db, 1))
+        self.assertEqual(200, self.emit("finish", "succeeded").status_code)
+        self.assertTrue(self.client.get(self.path + "/verify", headers=self.headers).json["valid"])
+        self.assertEqual(
+            2, len(self.client.get(self.path + "/events", headers=self.headers).json["items"])
+        )
