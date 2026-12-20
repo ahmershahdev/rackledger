@@ -105,7 +105,7 @@ See the [security review](docs/security.md) and the [million-event PostgreSQL be
 
 ## Status
 
-The implementation is locally verified, including the million-event PostgreSQL benchmark. The v1.0.0 release remains pending until main CI passes. See [docs/roadmap.md](docs/roadmap.md).
+The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.0](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.0) includes a checksummed Linux AMD64 Docker image archive. Download the archive and its checksum, verify it, then import the image with `docker load -i rackledger-v1.0.0-linux-amd64.tar.gz`.
 
 | Milestone | Target | Result |
 |---|---|---|
@@ -130,6 +130,8 @@ Apache-2.0.
 
 
 ## Hosted demo
+
+Explore the [live sample workspace](https://rackledger.ahmershah.dev/).
 
 The Git-connected Vercel project exposes the WSGI entry point at wsgi.py.
 The public sample workspace uses disposable serverless storage when a
