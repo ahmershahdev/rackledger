@@ -182,3 +182,11 @@ class ApiTests(ApiFixture):
         self.assertEqual(
             200, self.client.get(self.path, headers={"X-Auth-Token": "reader"}).status_code
         )
+
+    def test_failure_fingerprint_grouping(self):
+        self.emit("start", "running")
+        self.emit("finish", "failed", error="timeout 123")
+        rows = self.client.get("/v1/failures", headers=self.headers).json["items"]
+        self.assertEqual(1, len(rows))
+        self.assertEqual(1, rows[0]["count"])
+        self.assertIsNotNone(rows[0]["first_seen"])

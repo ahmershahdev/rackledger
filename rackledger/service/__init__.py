@@ -1,19 +1,20 @@
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.exc import IntegrityError
 
 from rackledger.db.models import (
     ArchivedEvent,
     Deployment,
     Event,
+    FailureGroup,
     Server,
     Step,
     now,
 )
-from rackledger.db.models import FailureGroup as FailureGroup
 from rackledger.db.models import WebhookDelivery as WebhookDelivery
 
 TRANSITIONS = {
@@ -140,7 +141,7 @@ def ingest(session, project, identifier, data):
         state = string(payload, "state", 20)
         transition(deployment, state)
         if state == "failed":
-            string(payload, "error", 4096)
+            record_failure(session, project, string(payload, "error", 4096))
     elif kind == "step":
         if deployment.state != "running":
             raise ServiceError("Steps require a running deployment", 409)
@@ -189,3 +190,38 @@ def ingest(session, project, identifier, data):
     except IntegrityError as error:
         raise ServiceError("Event id or step already recorded", 409) from error
     return event, True
+
+
+def fingerprint(message):
+    normalized = re.sub(r"\b[0-9a-f]{8}-[0-9a-f-]{27,}\b|\b0x[0-9a-f]+\b|\d+", "#", message.lower())
+    return hashlib.sha256(" ".join(normalized.split()).encode()).hexdigest()
+
+
+def record_failure(session, project, message):
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+    insert = pg_insert if session.bind.dialect.name == "postgresql" else sqlite_insert
+    stamp = now()
+    statement = insert(FailureGroup).values(
+        project=project,
+        fingerprint=fingerprint(message),
+        message=message,
+        count=1,
+        first_seen=stamp,
+        last_seen=stamp,
+    )
+    session.execute(
+        statement.on_conflict_do_update(
+            index_elements=["project", "fingerprint"],
+            set_={
+                "count": FailureGroup.count + 1,
+                "first_seen": case(
+                    (FailureGroup.first_seen > stamp, stamp), else_=FailureGroup.first_seen
+                ),
+                "last_seen": case(
+                    (FailureGroup.last_seen < stamp, stamp), else_=FailureGroup.last_seen
+                ),
+            },
+        )
+    )

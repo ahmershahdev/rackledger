@@ -4,8 +4,7 @@ from datetime import datetime
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy import select, tuple_
 
-from rackledger.db.models import ArchivedEvent, Deployment, Event, Server, Step
-from rackledger.db.models import FailureGroup as FailureGroup
+from rackledger.db.models import ArchivedEvent, Deployment, Event, FailureGroup, Server, Step
 from rackledger.db.models import IronicHistory as IronicHistory
 from rackledger.service import ServiceError, create_deployment, get, ingest, register, serialize
 
@@ -191,3 +190,18 @@ def discovery():
     return jsonify(
         version={"id": "v1", "status": "CURRENT", "min_version": "1.0", "max_version": "1.1"}
     )
+
+
+@api.get("/failures")
+def failures():
+    """GET /v1/failures — list recurring failure groups."""
+    entry = authorized()
+    with db().transaction() as session:
+        return jsonify(
+            page(
+                session,
+                select(FailureGroup).where(FailureGroup.project == entry["project"]),
+                FailureGroup,
+                (FailureGroup.fingerprint,),
+            )
+        )
