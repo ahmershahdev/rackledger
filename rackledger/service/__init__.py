@@ -13,9 +13,9 @@ from rackledger.db.models import (
     FailureGroup,
     Server,
     Step,
+    WebhookDelivery,
     now,
 )
-from rackledger.db.models import WebhookDelivery as WebhookDelivery
 
 TRANSITIONS = {
     "queued": {"running", "cancelled"},
@@ -142,6 +142,13 @@ def ingest(session, project, identifier, data):
         transition(deployment, state)
         if state == "failed":
             record_failure(session, project, string(payload, "error", 4096))
+            session.add(
+                WebhookDelivery(
+                    deployment_id=deployment.id,
+                    project=project,
+                    payload={"deployment_id": deployment.id, "state": state, "event_id": event_id},
+                )
+            )
     elif kind == "step":
         if deployment.state != "running":
             raise ServiceError("Steps require a running deployment", 409)

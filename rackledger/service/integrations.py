@@ -1,10 +1,14 @@
-from datetime import datetime
+import hashlib
+import hmac
+import json
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
 import requests
+from sqlalchemy import select
 
-from rackledger.db.models import IronicHistory, Server
+from rackledger.db.models import IronicHistory, Server, WebhookDelivery, now
 from rackledger.service import ServiceError, get
 
 
@@ -77,3 +81,57 @@ def import_ironic(db, endpoint, token, node, project, server_id, transport=None)
         if marker == next_marker:
             raise ValueError("Ironic pagination did not advance")
         marker = next_marker
+
+
+def deliver_webhooks(db, project, url, secret, batch=20, transport=None):
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Webhook must use HTTPS")
+    if len(secret) < 32 or not 1 <= batch <= 100:
+        raise ValueError("Webhook signing secret must have at least 32 characters")
+    transport = transport or requests.Session()
+    delivered = 0
+    for _ in range(batch):
+        with db.transaction(write=True) as session:
+            row = session.scalar(
+                select(WebhookDelivery)
+                .where(
+                    WebhookDelivery.project == project,
+                    WebhookDelivery.delivered.is_(None),
+                    WebhookDelivery.next_attempt <= now(),
+                )
+                .order_by(WebhookDelivery.next_attempt, WebhookDelivery.id)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+            if row is None:
+                break
+            row.attempts += 1
+            body = json.dumps(row.payload, sort_keys=True, separators=(",", ":")).encode()
+            timestamp = str(int(now().timestamp()))
+            signature = hmac.new(
+                secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256
+            ).hexdigest()
+            try:
+                response = transport.post(
+                    url,
+                    data=body,
+                    timeout=10,
+                    allow_redirects=False,
+                    headers={
+                        "Content-Type": "application/json",
+                        "X-RackLedger-Delivery": row.id,
+                        "X-RackLedger-Timestamp": timestamp,
+                        "X-RackLedger-Signature": signature,
+                    },
+                )
+                if 200 <= response.status_code < 300:
+                    row.delivered = datetime.now(timezone.utc)
+                    delivered += 1
+                else:
+                    row.next_attempt = now() + timedelta(
+                        seconds=min(3600, 2 ** min(row.attempts, 12))
+                    )
+            except requests.RequestException:
+                row.next_attempt = now() + timedelta(seconds=min(3600, 2 ** min(row.attempts, 12)))
+    return delivered
