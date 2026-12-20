@@ -127,3 +127,16 @@ Deploying servers, monitoring live hardware, rack diagrams, billing.
 ## License
 
 Apache-2.0.
+
+
+## Hosted demo
+
+The Git-connected Vercel project exposes the WSGI entry point at wsgi.py.
+The public sample workspace uses disposable serverless storage when a
+persistent database is not configured. Authenticated workspaces require
+PostgreSQL, a server-side signing secret and a token mapping.
+
+Cloudflare routes the canonical hostname to the GitHub-connected production
+origin. Deploy the proxy from deployment/cloudflare with an authenticated
+Wrangler session and the production origin as UPSTREAM_ORIGIN. The proxy
+preserves response security and caching headers.
