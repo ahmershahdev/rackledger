@@ -71,6 +71,7 @@ class PolicyTests(unittest.TestCase):
             self.assertTrue(policy.enforce("read", {}, {"roles": [role]}))
             self.assertEqual(role != "reader", policy.enforce("write", {}, {"roles": [role]}))
 
+
 class BrowserCsrfTests(unittest.TestCase):
     def test_non_api_post_requires_signed_token(self):
         from flask_wtf.csrf import generate_csrf
