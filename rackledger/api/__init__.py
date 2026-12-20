@@ -7,7 +7,7 @@ from sqlalchemy import select, tuple_
 from rackledger.db.models import ArchivedEvent, Deployment, Event, Server, Step
 from rackledger.db.models import FailureGroup as FailureGroup
 from rackledger.db.models import IronicHistory as IronicHistory
-from rackledger.service import ServiceError, create_deployment, get, register, serialize
+from rackledger.service import ServiceError, create_deployment, get, ingest, register, serialize
 
 api = Blueprint("api", __name__, url_prefix="/v1")
 
@@ -134,3 +134,28 @@ def deployment(identifier):
     with db().transaction() as session:
         row = get(session, Deployment, entry["project"], identifier)
         return jsonify(deployment_output(row))
+
+
+@api.route("/deployments/<identifier>/events", methods=["GET", "POST"])
+def events(identifier):
+    """GET or POST /v1/deployments/{id}/events — list or ingest events."""
+    entry = authorized("write" if request.method == "POST" else "read")
+    with db().transaction(write=request.method == "POST") as session:
+        if request.method == "POST":
+            row, inserted = ingest(session, entry["project"], identifier, body())
+            return jsonify(serialize(row)), 201 if inserted else 200
+        row = get(session, Deployment, entry["project"], identifier, lock=True)
+        model = ArchivedEvent if row.archived else Event
+        query = select(model).where(model.deployment_id == identifier)
+        return jsonify(page(session, query, model, (model.sequence,)))
+
+
+@api.get("/deployments/<identifier>/steps")
+def steps(identifier):
+    """GET /v1/deployments/{id}/steps — list execution steps."""
+    entry = authorized()
+    with db().transaction() as session:
+        get(session, Deployment, entry["project"], identifier)
+        return jsonify(
+            page(session, select(Step).where(Step.deployment_id == identifier), Step, (Step.order,))
+        )
