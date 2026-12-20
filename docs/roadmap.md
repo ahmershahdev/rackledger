@@ -12,7 +12,7 @@ Target: 2027-02-28. Record a deployment with its steps and read it back through 
 - [x] Register servers; create, update and finish deployments through the state machine
 - [x] Append-only event ingest with idempotency keys
 - [x] `GET /v1/servers/{id}/history` with filters and keyset pagination
-- [ ] `rackledger history list` and `rackledger history show` commands
+- [x] `rackledger history list` and `rackledger history show` commands
 - [ ] Docker Compose with seed data
 
 ## M2 Microversions, policy and authentication
