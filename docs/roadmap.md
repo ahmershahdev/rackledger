@@ -56,3 +56,6 @@ Target: 2027-06-20. Ready for someone else to run.
 - [x] Security review: authentication, isolation, input limits, dependency audit
 - [x] Demo with seeded failures, screenshots, walkthrough video, portfolio page
 - [ ] Tagged release v1.0.0 with a container image
+
+
+The release workflow is prepared to publish a version-matched tag after the change has reached main and passed CI.
