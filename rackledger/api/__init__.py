@@ -7,6 +7,7 @@ from sqlalchemy import select, tuple_
 from rackledger.db.models import ArchivedEvent, Deployment, Event, FailureGroup, Server, Step
 from rackledger.db.models import IronicHistory as IronicHistory
 from rackledger.service import ServiceError, create_deployment, get, ingest, register, serialize
+from rackledger.service.analytics import timing
 
 api = Blueprint("api", __name__, url_prefix="/v1")
 
@@ -205,3 +206,18 @@ def failures():
                 (FailureGroup.fingerprint,),
             )
         )
+
+
+@api.get("/timing")
+def step_timing():
+    """GET /v1/timing — median and p95 step timings across two periods."""
+    entry = authorized()
+    name = request.args.get("step", "")
+    try:
+        days = int(request.args.get("days", "7"))
+    except ValueError as error:
+        raise ServiceError("Invalid days") from error
+    if not name or len(name) > 128 or not 1 <= days <= 90:
+        raise ServiceError("Specify a step name and days between 1 and 90")
+    with db().transaction() as session:
+        return jsonify(timing(session, entry["project"], name, days))
