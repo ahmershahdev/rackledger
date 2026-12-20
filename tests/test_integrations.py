@@ -1,5 +1,6 @@
 from unittest.mock import Mock
 
+from rackledger.ansible_callback import DeploymentRecorder
 from rackledger.service.integrations import deliver_webhooks, import_ironic
 from tests.test_api import ApiFixture
 
@@ -42,3 +43,12 @@ class IntegrationTests(ApiFixture):
         self.assertEqual(0, deliver_webhooks(*args, transport=transport))
         self.assertEqual(1, transport.post.call_count)
         self.assertIn("X-RackLedger-Signature", transport.post.call_args.kwargs["headers"])
+
+    def test_ansible_recorder(self):
+        client = Mock()
+        recorder = DeploymentRecorder(client, {"node": self.deployment}, "run")
+        recorder.start("task")
+        recorder.record("node", "task", "Write image", "succeeded")
+        event = client.emit.call_args.args[1]
+        self.assertEqual("step", event["kind"])
+        self.assertEqual(0, event["payload"]["order"])
