@@ -80,6 +80,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual("fixture", result.items[0]["id"])
         self.assertIsNone(result.next_marker)
 
+
 class BrowserCsrfTests(unittest.TestCase):
     def test_non_api_post_requires_signed_token(self):
         from flask_wtf.csrf import generate_csrf
