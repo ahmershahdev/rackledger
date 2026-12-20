@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 from rackledger.api import api
 from rackledger.config import load
 from rackledger.db import Database
+from rackledger.demo import seed
 from rackledger.policy import enforcer
 from rackledger.service import ServiceError
 
@@ -44,6 +45,8 @@ def create_app(conf=None, *, initialize=False):
     app.extensions["policy"] = enforcer(conf)
     if initialize or db.engine.dialect.name == "sqlite":
         db.initialize()
+    if conf.demo:
+        seed(db)
     app.register_blueprint(api)
     csrf = CSRFProtect()
     csrf.init_app(app)
