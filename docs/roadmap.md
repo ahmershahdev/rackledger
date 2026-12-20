@@ -34,7 +34,7 @@ Target: 2027-04-25. Use it from the tools operators already have.
 - [x] Python client library used by the plugin, with typed results
 - [x] Importer for Ironic node history through its API, safe to run again
 - [x] Small event emitter for shell scripts and an Ansible callback
-- [ ] Functional tests that run the real CLI against the Compose stack
+- [x] Functional tests that run the real CLI against the Compose stack
 
 ## M4 Analysis and integrity
 
