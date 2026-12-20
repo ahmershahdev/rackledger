@@ -1,0 +1,46 @@
+import argparse
+import hashlib
+import secrets
+
+from sqlalchemy import select
+
+from rackledger.config import load
+from rackledger.db import Database
+from rackledger.db.models import Deployment
+from rackledger.service import verify
+
+
+def main():
+    parser = argparse.ArgumentParser(description="RackLedger administration")
+    parser.add_argument("--config-file")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("init")
+    commands.add_parser("token")
+    check = commands.add_parser("verify")
+    check.add_argument("--deployment")
+    args = parser.parse_args()
+    if args.command == "token":
+        token = secrets.token_urlsafe(48)
+        print(f"Token: {token}\nSHA-256: {hashlib.sha256(token.encode()).hexdigest()}")
+        return 0
+    conf = load(["--config-file", args.config_file] if args.config_file else [])
+    db = Database(conf.database_url)
+    if args.command == "init":
+        db.initialize()
+    elif args.command == "verify":
+        failed = 0
+        with db.transaction() as session:
+            query = select(Deployment).order_by(Deployment.id).execution_options(yield_per=100)
+            if args.deployment:
+                query = query.where(Deployment.id == args.deployment)
+            found = False
+            for deployment in session.scalars(query):
+                found = True
+                valid = verify(session, deployment)
+                print(f"{deployment.id}: {'valid' if valid else 'INVALID'}")
+                failed += not valid
+            if args.deployment and not found:
+                print("Deployment not found")
+                return 1
+        return int(bool(failed))
+    return 0
