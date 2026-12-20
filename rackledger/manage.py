@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import os
 import secrets
 
 from sqlalchemy import select
@@ -21,6 +22,11 @@ def main():
     archive_cmd = commands.add_parser("archive")
     archive_cmd.add_argument("--days", type=int, required=True)
     archive_cmd.add_argument("--batch", type=int, default=100)
+    importer = commands.add_parser("import-ironic")
+    importer.add_argument("--endpoint", required=True)
+    importer.add_argument("--node", required=True)
+    importer.add_argument("--project", required=True)
+    importer.add_argument("--server", required=True)
     args = parser.parse_args()
     if args.command == "token":
         token = secrets.token_urlsafe(48)
@@ -34,6 +40,12 @@ def main():
         from rackledger.service.retention import archive
 
         print(f"Archived {archive(db, args.days, args.batch)} deployment chains")
+    elif args.command == "import-ironic":
+        from rackledger.service.integrations import import_ironic
+
+        print(
+            f"Imported {import_ironic(db, args.endpoint, os.environ.get('IRONIC_TOKEN'), args.node, args.project, args.server)} records"
+        )
     elif args.command == "verify":
         failed = 0
         with db.transaction() as session:
