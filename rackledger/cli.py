@@ -101,6 +101,19 @@ class DeploymentCreate(ShowOne):
         return tuple(result), tuple(result.values())
 
 
+class HistoryVerify(ShowOne):
+    """Verify the recorded event chain."""
+
+    def get_parser(self, prog_name):
+        parser = super().get_parser(prog_name)
+        parser.add_argument("deployment")
+        return parser
+
+    def take_action(self, parsed_args):
+        result = Client().request("GET", f"deployments/{parsed_args.deployment}/verify")
+        return tuple(result), tuple(result.values())
+
+
 def main():
     manager = CommandManager("rackledger.commands")
     for name, command in {
@@ -111,6 +124,7 @@ def main():
         "deployment show": HistoryShow,
         "history list": HistoryList,
         "history show": HistoryShow,
+        "history verify": HistoryVerify,
     }.items():
         manager.add_command(name, command)
     return App(

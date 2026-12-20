@@ -225,3 +225,25 @@ def record_failure(session, project, message):
             },
         )
     )
+
+
+def verify(session, deployment):
+    previous = "0" * 64
+    count = 0
+    model = ArchivedEvent if deployment.archived else Event
+    events = session.scalars(
+        select(model)
+        .where(model.deployment_id == deployment.id)
+        .order_by(model.sequence)
+        .execution_options(yield_per=500)
+    )
+    for event in events:
+        count += 1
+        if (
+            event.sequence != count
+            or event.previous_hash != previous
+            or event.digest != digest(event)
+        ):
+            return False
+        previous = event.digest
+    return count == deployment.event_count and previous == deployment.head_hash

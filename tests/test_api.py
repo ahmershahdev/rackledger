@@ -7,12 +7,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from rackledger.app import create_app
 from rackledger.config import load
+from rackledger.db.models import Event
 
 
 class ApiFixture(unittest.TestCase):
@@ -212,3 +213,14 @@ class ApiTests(ApiFixture):
         data = self.client.get("/v1/timing?step=Write", headers=self.headers).json
         self.assertEqual(250, data["current"]["median_ms"])
         self.assertEqual(400, data["current"]["p95_ms"])
+
+    def test_tamper(self):
+        self.emit("start", "running")
+        with self.app.extensions["db"].transaction(write=True) as store:
+            event = store.scalar(select(Event).where(Event.id == "start"))
+            event.payload = {"state": "failed"}
+        self.assertFalse(self.client.get(self.path + "/verify", headers=self.headers).json["valid"])
+
+    def test_verified_chain(self):
+        self.emit("start", "running")
+        self.assertTrue(self.client.get(self.path + "/verify", headers=self.headers).json["valid"])

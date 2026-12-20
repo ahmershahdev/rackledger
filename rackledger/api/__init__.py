@@ -6,7 +6,15 @@ from sqlalchemy import select, tuple_
 
 from rackledger.db.models import ArchivedEvent, Deployment, Event, FailureGroup, Server, Step
 from rackledger.db.models import IronicHistory as IronicHistory
-from rackledger.service import ServiceError, create_deployment, get, ingest, register, serialize
+from rackledger.service import (
+    ServiceError,
+    create_deployment,
+    get,
+    ingest,
+    register,
+    serialize,
+    verify,
+)
 from rackledger.service.analytics import timing
 
 api = Blueprint("api", __name__, url_prefix="/v1")
@@ -221,3 +229,12 @@ def step_timing():
         raise ServiceError("Specify a step name and days between 1 and 90")
     with db().transaction() as session:
         return jsonify(timing(session, entry["project"], name, days))
+
+
+@api.get("/deployments/<identifier>/verify")
+def verification(identifier):
+    """GET /v1/deployments/{id}/verify — check every event and the head hash."""
+    entry = authorized()
+    with db().transaction() as session:
+        row = get(session, Deployment, entry["project"], identifier, lock=True)
+        return jsonify(valid=verify(session, row))
