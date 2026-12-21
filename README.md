@@ -5,6 +5,7 @@
   <p>Trace every deployment, investigate recurring failures and verify the event chain.</p>
   <p>
     <a href="https://rackledger.ahmershah.dev/">Live demo</a> &nbsp;&middot;&nbsp;
+    <a href="https://ahmershahdev.github.io/ahmershahdev/projects/rackledger/">Project page</a> &nbsp;&middot;&nbsp;
     <a href="https://github.com/ahmershahdev/rackledger/wiki">Documentation</a> &nbsp;&middot;&nbsp;
     <a href="https://github.com/ahmershahdev/rackledger/releases/latest">Latest release</a> &nbsp;&middot;&nbsp;
     <a href="docs/roadmap.md">Roadmap</a>
@@ -38,7 +39,7 @@ RackLedger is a deployment history service for infrastructure operators. It reco
   </tr>
 </table>
 
-[Watch the walkthrough](docs/media/walkthrough.webm)
+[Narrated walkthrough (1:47)](https://ahmershahdev.github.io/ahmershahdev/projects/rackledger/walkthrough-720.mp4) · [Case study (6 min)](https://ahmershahdev.github.io/ahmershahdev/projects/rackledger/case-study.html) · [Engineering article (7 min)](https://ahmershahdev.github.io/ahmershahdev/projects/rackledger/article.html) · [Artifact Hub container package](https://artifacthub.io/packages/container/rackledger/rackledger)
 
 ## The problem
 
