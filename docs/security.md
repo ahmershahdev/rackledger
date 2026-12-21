@@ -29,7 +29,11 @@ content and deployment data is served with no-store.
 
 Public static text assets negotiate Brotli or gzip and use representation-specific
 ETags. Dynamic responses use `no-store, no-transform` to prevent shared caching
-and intermediary compression of documents that contain session-bound secrets.
+and instruct intermediaries to avoid transforming them. The Cloudflare proxy
+also requests identity encoding from the origin for authenticated, sign-in,
+and other private routes to avoid compressing session-bound secrets.
+It also applies `no-store` at the edge to stale or unversioned static URLs,
+while preserving immutable caching for current content fingerprints.
 The offline worker caches only a generic offline page and a versioned
 stylesheet. It never caches authenticated workspace responses or API data.
 

@@ -63,3 +63,4 @@ Target: 2027-06-20. Ready for someone else to run.
 ## Post-release hardening
 
 - [x] Run and automate the Docker, multi-user stress, browser, security and coverage audit; improve offline recovery, responsive layouts, metadata, caching, and contributor documentation.
+- [x] Verify live compression negotiation, request identity encoding for private responses, and prevent stale asset caching at the edge.

@@ -88,3 +88,57 @@ test("handles an unavailable origin and leaves external redirects intact", async
         globalThis.fetch = originalFetch;
     }
 });
+
+test("requests identity encoding from the origin for pages with credentials or CSRF tokens", async () => {
+    const originalFetch = globalThis.fetch;
+    const env = {UPSTREAM_ORIGIN: "https://rackledger-demo.vercel.app"};
+    let encoding;
+    globalThis.fetch = async request => {
+        encoding = request.headers.get("accept-encoding");
+        return new Response("fixture");
+    };
+    try {
+        for (const [path, headers, method] of [
+            ["/login", {}, "GET"],
+            ["/", {cookie: "session=fixture"}, "GET"],
+            ["/about", {authorization: "Bearer fixture"}, "GET"],
+            ["/v1/servers", {"x-auth-token": "fixture"}, "GET"],
+            ["/logout", {}, "POST"],
+            ["/deployments/fixture", {}, "GET"],
+        ]) {
+            await proxy.fetch(new Request("https://rackledger.ahmershah.dev" + path, {
+                method, headers: {"accept-encoding": "br, gzip", ...headers},
+            }), env);
+            assert.equal(encoding, "identity");
+        }
+        for (const path of ["/", "/about", "/?state=failed", "/static/app.css", "/llms.txt", "/offline"]) {
+            await proxy.fetch(new Request("https://rackledger.ahmershah.dev" + path, {
+                headers: {"accept-encoding": "br, gzip"},
+            }), env);
+            assert.equal(encoding, "br, gzip");
+        }
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("does not cache stale or unversioned static assets at the edge", async () => {
+    const originalFetch = globalThis.fetch;
+    const env = {UPSTREAM_ORIGIN: "https://rackledger-demo.vercel.app"};
+    try {
+        for (const [cache, status, expected] of [
+            ["public, max-age=0, must-revalidate", 200, "no-store"],
+            ["public, max-age=31536000, immutable", 200, "public, max-age=31536000, immutable"],
+            ["public, max-age=0, must-revalidate", 304, "no-store"],
+            ["no-store, no-transform", 404, "no-store, no-transform"],
+        ]) {
+            globalThis.fetch = async () => new Response(null, {
+                status, headers: {"cache-control": cache},
+            });
+            const result = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/static/app.css"), env);
+            assert.equal(result.headers.get("cache-control"), expected);
+        }
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
