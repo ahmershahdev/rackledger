@@ -183,19 +183,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--deployments", type=int, default=1000)
     parser.add_argument("--events-per-run", type=int, default=1000)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(__file__).resolve().parents[1] / "docs" / "performance.md",
-    )
+    parser.add_argument("--audit", action="store_true", help="Write the disposable audit report")
     args = parser.parse_args()
     if args.deployments < 1 or args.events_per_run < 2:
         parser.error("At least one deployment and two events per run are required")
+    root = Path(__file__).resolve().parents[1]
+    output = root / "docs" / "performance.md"
+    if args.audit:
+        output = root / "audit-results" / "benchmark.md"
+        output.parent.mkdir(exist_ok=True)
     run(
         os.environ["RACKLEDGER_BENCHMARK_DATABASE_URL"],
         args.deployments,
         args.events_per_run,
-        args.output,
+        output,
     )
 
 

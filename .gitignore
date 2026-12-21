@@ -227,4 +227,5 @@ __marimo__/
 *.db-*
 .env
 audit-results/
+.wrangler/
 .ruff_cache/

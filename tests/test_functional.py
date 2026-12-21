@@ -26,13 +26,32 @@ class ProjectConfigurationTests(unittest.TestCase):
     def test_benchmark_rejects_invalid_scale(self):
         from tools import benchmark
 
-        for arguments in (["--deployments", "0"], ["--events-per-run", "1"]):
+        for arguments in (
+            ["--deployments", "0"],
+            ["--events-per-run", "1"],
+            ["--output", "../outside"],
+        ):
             with (
                 patch.object(sys, "argv", ["benchmark", *arguments]),
                 patch("sys.stderr", new_callable=io.StringIO),
             ):
                 with self.assertRaises(SystemExit):
                     benchmark.main()
+
+    def test_benchmark_default_report_path(self):
+        from tools import benchmark
+
+        with (
+            patch.object(sys, "argv", ["benchmark"]),
+            patch.dict(
+                os.environ, {"RACKLEDGER_BENCHMARK_DATABASE_URL": "postgresql://fixture/db"}
+            ),
+            patch.object(benchmark, "run") as run,
+        ):
+            benchmark.main()
+        self.assertEqual(
+            Path("docs/performance.md"), run.call_args.args[-1].relative_to(Path.cwd())
+        )
 
 
 class MigrationTests(unittest.TestCase):

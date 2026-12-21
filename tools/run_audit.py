@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -24,8 +25,9 @@ def free_port():
         return listener.getsockname()[1]
 
 
-def run(rounds, artifacts):
+def run(rounds):
     project_name = "rackledger-audit-" + uuid4().hex[:8]
+    artifacts = Path("audit-results") / project_name
     app_port, db_port = free_port(), free_port()
     password = secrets.token_hex(32)
     tokens = {}
@@ -186,13 +188,14 @@ def run(rounds, artifacts):
                 "10",
                 "--events-per-run",
                 "100",
-                "--output",
-                str(artifacts / "benchmark.md"),
+                "--audit",
             ],
             env=dict(test_env, RACKLEDGER_BENCHMARK_DATABASE_URL=database + "rackledger"),
             check=True,
             timeout=120,
         )
+        report = Path("audit-results/benchmark.md")
+        shutil.copyfile(report, artifacts / "benchmark.md")
         verified = command(
             ["exec", "-T", "app", "rackledger-manage", "verify"], capture_output=True, text=True
         )
@@ -200,6 +203,7 @@ def run(rounds, artifacts):
         command(["exec", "-T", "app", "rackledger-manage", "archive", "--days", "90"])
         if browser_error:
             raise browser_error
+        print(f"Audit reports saved to {artifacts}")
     finally:
         command(["down", "--volumes", "--remove-orphans"])
 
@@ -207,8 +211,7 @@ def run(rounds, artifacts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=30)
-    parser.add_argument("--artifacts", type=Path, default=Path("audit-results"))
     args = parser.parse_args()
     if not 30 <= args.rounds <= 100:
         parser.error("rounds must be between 30 and 100")
-    run(args.rounds, args.artifacts)
+    run(args.rounds)
