@@ -54,7 +54,7 @@ Local audit, 2026-12-21.
 | Python application, migrations, integration callback and benchmark | 1,352/1,352 statements and 340/340 branches covered |
 | PostgreSQL suite | 59 tests passed |
 | SQLite suite | 57 passed, two PostgreSQL/Compose-specific tests skipped |
-| Cloudflare proxy and rendered browser scripts | Six tests passed, 100% line, function and branch coverage |
+| Cloudflare proxy and rendered browser scripts | Seven tests passed, 100% line, function and branch coverage |
 | Docker stress | Five user containers, 500 deployments, 5,730 responses matched expected statuses |
 | Stress latency | Per-user p95 146.55–164.21 ms, highest 541.90 ms |
 | Final Docker audit | 150 workload deployments, 1,760 matched responses, 159 verified chains including demo and test runs |

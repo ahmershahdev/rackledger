@@ -28,6 +28,16 @@ export default {
         headers.delete("x-forwarded-proto");
         headers.delete("x-forwarded-for");
         headers.delete("forwarded");
+        const indexable = request.method === "GET" || request.method === "HEAD";
+        const anonymousPage = indexable && ["/", "/about"].includes(incoming.pathname) &&
+            !request.headers.has("cookie") && !request.headers.has("authorization") &&
+            !request.headers.has("x-auth-token");
+        const publicAsset = incoming.pathname.startsWith("/static/") ||
+            ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt",
+                "/offline", "/service-worker.js"].includes(incoming.pathname);
+        if (!anonymousPage && !publicAsset) {
+            headers.set("accept-encoding", "identity");
+        }
         const upstream = new Request(target, request);
         let response;
         try {
@@ -36,11 +46,7 @@ export default {
             return unavailable();
         }
         const result = new Headers(response.headers);
-        const indexable = request.method === "GET" || request.method === "HEAD";
-        if (indexable && response.ok && ["/", "/about"].includes(incoming.pathname) &&
-            !incoming.search &&
-            !request.headers.has("cookie") && !request.headers.has("authorization") &&
-            !request.headers.has("x-auth-token") &&
+        if (anonymousPage && response.ok && !incoming.search &&
             result.get("content-type")?.startsWith("text/html")) {
             result.set("x-robots-tag", "index, follow");
         } else if (result.get("content-type")?.startsWith("text/html")) {
