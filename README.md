@@ -339,6 +339,14 @@ preserves the configured origin variable on deployment and carries response secu
 
 ## Container discovery
 
-The public OCI repository is `oci://ghcr.io/ahmershahdev/rackledger`. Release images include Artifact Hub package metadata and keyless Sigstore signatures. See the [container package guide](docs/artifacthub/README.md) for installation, screenshots, release history and signature verification.
+The public OCI repository is `oci://ghcr.io/ahmershahdev/rackledger`. The [Artifact Hub container package](https://artifacthub.io/packages/container/rackledger/rackledger) displays the Signed and Verified Publisher badges. Release images include keyless Sigstore signatures. See the [container package guide](docs/artifacthub/README.md) for installation, screenshots, release history and signature verification.
 
 The repository owner can publish the standard Artifact Hub ownership metadata using the [Verify Artifact Hub publisher workflow](https://github.com/ahmershahdev/rackledger/actions/workflows/artifacthub.yml) and the repository ID assigned by Artifact Hub.
+
+## Source mirrors
+
+GitHub is the canonical repository for the source, wiki, signed container images and release archives. The following repositories preserve its main-branch history and version tags.
+
+- [GitLab](https://gitlab.com/ahmershahdev/rackledger)
+- [Codeberg](https://codeberg.org/ahmershahdev/rackledger)
+- [Bitbucket](https://bitbucket.org/ahmershahdev/rackledger)
