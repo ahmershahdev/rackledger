@@ -1,0 +1,4 @@
+---
+features:
+  - Signs and verifies published container images with keyless Sigstore certificates.
+  - Provides an Artifact Hub package guide with installation, release history and screenshots.
