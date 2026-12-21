@@ -46,6 +46,10 @@ export default {
             return unavailable();
         }
         const result = new Headers(response.headers);
+        if (incoming.pathname.startsWith("/static/") && response.status < 400 &&
+            !result.get("cache-control")?.includes("immutable")) {
+            result.set("cache-control", "no-store");
+        }
         if (anonymousPage && response.ok && !incoming.search &&
             result.get("content-type")?.startsWith("text/html")) {
             result.set("x-robots-tag", "index, follow");

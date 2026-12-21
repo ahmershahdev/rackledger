@@ -121,3 +121,24 @@ test("requests identity encoding from the origin for pages with credentials or C
         globalThis.fetch = originalFetch;
     }
 });
+
+test("does not cache stale or unversioned static assets at the edge", async () => {
+    const originalFetch = globalThis.fetch;
+    const env = {UPSTREAM_ORIGIN: "https://rackledger-demo.vercel.app"};
+    try {
+        for (const [cache, status, expected] of [
+            ["public, max-age=0, must-revalidate", 200, "no-store"],
+            ["public, max-age=31536000, immutable", 200, "public, max-age=31536000, immutable"],
+            ["public, max-age=0, must-revalidate", 304, "no-store"],
+            ["no-store, no-transform", 404, "no-store, no-transform"],
+        ]) {
+            globalThis.fetch = async () => new Response(null, {
+                status, headers: {"cache-control": cache},
+            });
+            const result = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/static/app.css"), env);
+            assert.equal(result.headers.get("cache-control"), expected);
+        }
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
