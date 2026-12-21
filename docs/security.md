@@ -27,6 +27,17 @@ browser permissions. Jinja escapes untrusted data. SQLAlchemy binds query
 values instead of interpolating SQL. Static assets are fingerprinted by
 content and deployment data is served with no-store.
 
+Public static text assets negotiate Brotli or gzip and use representation-specific
+ETags. Dynamic responses use `no-store, no-transform` to prevent shared caching
+and intermediary compression of documents that contain session-bound secrets.
+The offline worker caches only a generic offline page and a versioned
+stylesheet. It never caches authenticated workspace responses or API data.
+
+The HTTP server defaults to loopback for local use. Compose binds the app
+inside its container and publishes the port on loopback. The app runs as a
+non-root user with a read-only root filesystem, dropped capabilities and no
+new privileges. Waitress limits request bodies, headers and inactive channels.
+
 References: [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html),
 [content security policy](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html),
 [SQL injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html).

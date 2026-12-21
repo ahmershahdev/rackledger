@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from rackledger.db.models import Base
@@ -8,9 +9,9 @@ from rackledger.db.models import Base
 
 class Database:
     def __init__(self, url):
-        self.engine = create_engine(url, pool_pre_ping=True)
-        if self.engine.dialect.name not in {"sqlite", "postgresql"}:
+        if make_url(url).get_backend_name() not in {"sqlite", "postgresql"}:
             raise ValueError("RackLedger supports PostgreSQL and SQLite")
+        self.engine = create_engine(url, pool_pre_ping=True)
         if self.engine.dialect.name == "sqlite":
 
             @event.listens_for(self.engine, "connect")

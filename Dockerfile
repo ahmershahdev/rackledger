@@ -9,5 +9,6 @@ COPY migrations ./migrations
 COPY alembic.ini ./
 RUN uv pip install --system --no-cache --no-deps --no-build-isolation . && useradd --create-home --uid 10001 rackledger
 USER rackledger
+ENV RACKLEDGER_HOST=0.0.0.0
 EXPOSE 8000
 CMD ["rackledger-serve"]

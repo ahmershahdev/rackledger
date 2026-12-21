@@ -3,26 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}RackLedger — Deployment intelligence{% endblock %}</title>
-  <meta name="description" content="Trace every server deployment, investigate failed steps, and verify your infrastructure history with RackLedger.">
+  <title>{% block title %}RackLedger — Server deployment history{% endblock %}</title>
+  <meta name="description" content="{% block description %}Trace server deployments, investigate failed steps, and verify deployment history with RackLedger.{% endblock %}">
   <meta name="theme-color" content="#101411">
-  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if signed_in or request.query_string else 'index, follow' }}{% endblock %}">
   <link rel="canonical" href="{{ public_url }}{% block canonical %}/{% endblock %}">
   <link rel="icon" type="image/svg+xml" href="{{ asset('mark.svg') }}">
   <link rel="stylesheet" href="{{ asset('app.css') }}">
-  <meta property="og:title" content="RackLedger — Deployment intelligence">
-  <meta property="og:description" content="A verifiable history of every server deployment.">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ public_url }}/">
+  <meta property="og:url" content="{{ public_url }}{{ self.canonical() }}">
+  <meta property="og:site_name" content="RackLedger">
   <meta property="og:image" content="{{ public_url }}{{ asset('social.png') }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="RackLedger — auditable deployment history for servers">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="RackLedger — Deployment intelligence">
-  <meta name="twitter:description" content="A verifiable history of every server deployment.">
+  <meta name="twitter:title" content="{{ self.title() }}">
+  <meta name="twitter:description" content="{{ self.description() }}">
   <meta name="twitter:image" content="{{ public_url }}{{ asset('social.png') }}">
   <script type="application/ld+json" nonce="{{ nonce }}">{{ {"@context":"https://schema.org","@type":"SoftwareApplication","name":"RackLedger","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","url":public_url,"description":"Auditable deployment history for servers.","license":"https://www.apache.org/licenses/LICENSE-2.0","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}|tojson }}</script>
   {% block structured %}{% endblock %}
+  <script nonce="{{ nonce }}">
+    document.addEventListener("DOMContentLoaded", () => {
+      const status = document.getElementById("network-status");
+      const update = () => { status.hidden = navigator.onLine; };
+      addEventListener("online", update);
+      addEventListener("offline", update);
+      update();
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+      }
+    });
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +54,8 @@
       </div>
     </div>
   </header>
+  <p id="network-status" class="network-status" role="status" hidden>You’re offline. Reconnect to load current deployment records.</p>
   <main id="main" class="shell">{% block content %}{% endblock %}</main>
-  <footer class="footer shell"><span>RackLedger <span class="muted">/</span> Deployment history, preserved.</span><a href="https://github.com/ahmershahdev/rackledger">Source code ↗</a><span class="mono">API v1.0–1.1</span></footer>
+  <footer class="footer shell"><span>RackLedger <span class="muted">/</span> API v1.0–1.1</span><a href="https://github.com/ahmershahdev/rackledger">Source code</a><span>Maintainer <a href="https://ahmershah.dev">ahmershah.dev</a></span><a href="mailto:support@ahmershah.dev">support@ahmershah.dev</a></footer>
 </body>
 </html>

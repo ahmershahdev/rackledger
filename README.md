@@ -43,6 +43,7 @@ Set configuration options using oslo.config or the corresponding RACKLEDGER_ env
 | RACKLEDGER_SECURE_COOKIES | Keep true behind HTTPS, set false for local HTTP only |
 | RACKLEDGER_RATE_LIMIT | Requests per IP per minute |
 | RACKLEDGER_PUBLIC_URL | Canonical public HTTPS origin |
+| RACKLEDGER_HOST | HTTP listening address (defaults to loopback, Docker uses all container interfaces) |
 | RACKLEDGER_PORT | HTTP listening port |
 | RACKLEDGER_TRUSTED_PROXY | Explicit trusted reverse-proxy IP, if deployed behind one |
 | RACKLEDGER_TRUSTED_PROXY_COUNT | Number of trusted proxy hops (default 1) |
@@ -103,6 +104,9 @@ The unit and functional suites use local fixtures. Set RACKLEDGER_API_TEST_DATAB
 
 See the [security review](docs/security.md) and the [million-event PostgreSQL benchmark](docs/performance.md).
 
+Run the [five-operator Docker and Playwright audit](docs/release-audit.md) for browser, concurrency and release verification.
+See [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md).
+
 ## Status
 
 The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.0](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.0) includes a checksummed Linux AMD64 Docker image archive. Download the archive and its checksum, verify it, then import the image with `docker load -i rackledger-v1.0.0-linux-amd64.tar.gz`.
@@ -141,4 +145,4 @@ PostgreSQL, a server-side signing secret and a token mapping.
 Cloudflare routes the canonical hostname to the GitHub-connected production
 origin. Deploy the proxy from deployment/cloudflare with an authenticated
 Wrangler session and the production origin as UPSTREAM_ORIGIN. The proxy
-preserves response security and caching headers.
+preserves the configured origin variable on deployment and carries response security and caching headers.

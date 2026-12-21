@@ -32,6 +32,13 @@ test("rejects an absent or unsupported origin", async () => {
     assert.equal((await proxy.fetch(new Request("https://rackledger.ahmershah.dev"), {
         UPSTREAM_ORIGIN: "http://untrusted.example",
     })).status, 503);
+    for (const origin of ["https://untrusted.example", "https://user@demo.vercel.app",
+        "https://user:pass@demo.vercel.app", "https://demo.vercel.app/path",
+        "https://demo.vercel.app/?q=1", "https://demo.vercel.app/#fragment"]) {
+        assert.equal((await proxy.fetch(new Request("https://rackledger.ahmershah.dev"), {
+            UPSTREAM_ORIGIN: origin,
+        })).status, 503);
+    }
 });
 
 test("indexes only anonymous public HTML pages on the canonical host", async () => {
@@ -46,9 +53,37 @@ test("indexes only anonymous public HTML pages on the canonical host", async () 
         const privatePage = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/", {
             headers: {cookie: "session=fixture"},
         }), env);
-        assert.equal(privatePage.headers.get("x-robots-tag"), "noindex");
+        assert.equal(privatePage.headers.get("x-robots-tag"), "noindex, nofollow");
         const deployment = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/deployments/fixture"), env);
-        assert.equal(deployment.headers.get("x-robots-tag"), "noindex");
+        assert.equal(deployment.headers.get("x-robots-tag"), "noindex, nofollow");
+        const filtered = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/?state=failed"), env);
+        assert.equal(filtered.headers.get("x-robots-tag"), "noindex, nofollow");
+        for (const headers of [{authorization: "Bearer fixture"}, {"x-auth-token": "fixture"}]) {
+            const response = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/", {headers}), env);
+            assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+        }
+        const head = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/about", {method: "HEAD"}), env);
+        assert.equal(head.headers.get("x-robots-tag"), "index, follow");
+        const post = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/", {method: "POST"}), env);
+        assert.equal(post.headers.get("x-robots-tag"), "noindex, nofollow");
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("handles an unavailable origin and leaves external redirects intact", async () => {
+    const originalFetch = globalThis.fetch;
+    const env = {UPSTREAM_ORIGIN: "https://rackledger-demo.vercel.app"};
+    try {
+        globalThis.fetch = async () => { throw new Error("fixture"); };
+        const failed = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/"), env);
+        assert.equal(failed.status, 503);
+        assert.equal(failed.headers.get("cache-control"), "no-store");
+        globalThis.fetch = async () => new Response(null, {status: 302, headers: {
+            location: "https://example.org/",
+        }});
+        const redirect = await proxy.fetch(new Request("https://rackledger.ahmershah.dev/"), env);
+        assert.equal(redirect.headers.get("location"), "https://example.org/");
     } finally {
         globalThis.fetch = originalFetch;
     }

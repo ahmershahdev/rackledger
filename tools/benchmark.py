@@ -183,6 +183,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--deployments", type=int, default=1000)
     parser.add_argument("--events-per-run", type=int, default=1000)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "docs" / "performance.md",
+    )
     args = parser.parse_args()
     if args.deployments < 1 or args.events_per_run < 2:
         parser.error("At least one deployment and two events per run are required")
@@ -190,7 +195,7 @@ def main():
         os.environ["RACKLEDGER_BENCHMARK_DATABASE_URL"],
         args.deployments,
         args.events_per_run,
-        Path(__file__).resolve().parents[1] / "docs" / "performance.md",
+        args.output,
     )
 
 

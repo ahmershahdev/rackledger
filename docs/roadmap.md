@@ -59,3 +59,7 @@ Target: 2027-06-20. Ready for someone else to run.
 
 
 [Release v1.0.0](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.0) includes the Docker image and SHA-256 checksum.
+
+## Post-release hardening
+
+- [x] Run and automate the Docker, multi-user stress, browser, security and coverage audit; improve offline recovery, responsive layouts, metadata, caching, and contributor documentation.

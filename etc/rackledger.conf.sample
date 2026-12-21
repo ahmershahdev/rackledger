@@ -29,6 +29,9 @@
 # (string value)
 #public_url = https://rackledger.ahmershah.dev
 
+# HTTP listening address (string value)
+#host = 127.0.0.1
+
 # (integer value)
 #port = 8000
 

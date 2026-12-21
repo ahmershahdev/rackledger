@@ -1,3 +1,10 @@
+function unavailable() {
+    return new Response("Service unavailable", {
+        status: 503,
+        headers: {"cache-control": "no-store", "x-robots-tag": "noindex, nofollow"},
+    });
+}
+
 export default {
     async fetch(request, env) {
         let origin;
@@ -9,7 +16,7 @@ export default {
                 throw new Error("Invalid upstream origin");
             }
         } catch {
-            return new Response("Service unavailable", { status: 503 });
+            return unavailable();
         }
         const incoming = new URL(request.url);
         const target = new URL(origin);
@@ -19,15 +26,25 @@ export default {
         headers.delete("host");
         headers.delete("x-forwarded-host");
         headers.delete("x-forwarded-proto");
+        headers.delete("x-forwarded-for");
+        headers.delete("forwarded");
         const upstream = new Request(target, request);
-        const response = await fetch(new Request(upstream, { headers }), { redirect: "manual" });
+        let response;
+        try {
+            response = await fetch(new Request(upstream, { headers }), { redirect: "manual" });
+        } catch {
+            return unavailable();
+        }
         const result = new Headers(response.headers);
         const indexable = request.method === "GET" || request.method === "HEAD";
         if (indexable && response.ok && ["/", "/about"].includes(incoming.pathname) &&
+            !incoming.search &&
             !request.headers.has("cookie") && !request.headers.has("authorization") &&
             !request.headers.has("x-auth-token") &&
             result.get("content-type")?.startsWith("text/html")) {
             result.set("x-robots-tag", "index, follow");
+        } else if (result.get("content-type")?.startsWith("text/html")) {
+            result.set("x-robots-tag", "noindex, nofollow");
         }
         const location = result.get("location");
         if (location) {

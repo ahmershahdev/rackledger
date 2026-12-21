@@ -14,17 +14,26 @@ services:
       retries: 20
   app:
     build: .
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       RACKLEDGER_DATABASE_URL: postgresql+psycopg://rackledger:${RACKLEDGER_DB_PASSWORD}@db/rackledger
       RACKLEDGER_SECRET_KEY: ${RACKLEDGER_SECRET_KEY:?Set RACKLEDGER_SECRET_KEY}
       RACKLEDGER_TOKENS: ${RACKLEDGER_TOKENS:-}
       RACKLEDGER_SECURE_COOKIES: "false"
       RACKLEDGER_DEMO: "true"
+      RACKLEDGER_RATE_LIMIT: ${RACKLEDGER_RATE_LIMIT:-120}
     depends_on:
       db:
         condition: service_healthy
     command: ["sh", "-c", "alembic upgrade head && rackledger-serve"]
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${RACKLEDGER_BIND_PORT:-8000}:8000"
 volumes:
   database:

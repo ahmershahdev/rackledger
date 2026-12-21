@@ -226,4 +226,5 @@ __marimo__/
 *.db
 *.db-*
 .env
+audit-results/
 .ruff_cache/
