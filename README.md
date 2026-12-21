@@ -72,7 +72,7 @@ Open http://localhost:8000. By default the local service uses SQLite and loads s
 The versioned image is published in GitHub Container Registry. Run the isolated sample dashboard:
 
 ```sh
-docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/ahmershahdev/rackledger:v1.0.1
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/ahmershahdev/rackledger:v1.0.2
 ```
 
 Use Docker Compose with PostgreSQL for persistent workspaces.
@@ -156,7 +156,7 @@ See [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [
 
 ## Status
 
-The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.1](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.1) includes a checksummed Linux AMD64 Docker image archive and a versioned GHCR image. Download the archive and checksum, run `sha256sum -c rackledger-v1.0.1-linux-amd64.tar.gz.sha256`, then import it with `docker load -i rackledger-v1.0.1-linux-amd64.tar.gz`.
+The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.2](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.2) includes a checksummed Linux AMD64 Docker image archive and a signed, versioned GHCR image. Download the archive and checksum, run `sha256sum -c rackledger-v1.0.2-linux-amd64.tar.gz.sha256`, then import it with `docker load -i rackledger-v1.0.2-linux-amd64.tar.gz`.
 
 | Milestone | Target | Result |
 |---|---|---|
@@ -338,4 +338,6 @@ preserves the configured origin variable on deployment and carries response secu
 
 ## Container discovery
 
-The public OCI repository is `oci://ghcr.io/ahmershahdev/rackledger`. Release images include Artifact Hub package metadata for optional indexing in its container catalog.
+The public OCI repository is `oci://ghcr.io/ahmershahdev/rackledger`. Release images include Artifact Hub package metadata and keyless Sigstore signatures. See the [container package guide](docs/artifacthub/README.md) for installation, screenshots, release history and signature verification.
+
+The repository owner can publish the standard Artifact Hub ownership metadata using the [Verify Artifact Hub publisher workflow](https://github.com/ahmershahdev/rackledger/actions/workflows/artifacthub.yml) and the repository ID assigned by Artifact Hub.

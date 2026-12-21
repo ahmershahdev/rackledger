@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -66,7 +67,7 @@ jobs:
               --label "org.opencontainers.image.version=${RELEASE_TAG#v}" \
               --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
               --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              --label "io.artifacthub.package.readme-url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RELEASE_TAG/README.md" \
+              --label "io.artifacthub.package.readme-url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RELEASE_TAG/docs/artifacthub/README.md" \
               --label "io.artifacthub.package.logo-url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RELEASE_TAG/rackledger/static/mark.svg" \
               -t "$image" .
             docker save "$image" | gzip > "$archive"
@@ -93,9 +94,23 @@ jobs:
           docker logs "$container"
           exit 1
       - name: Publish to GitHub Container Registry
+        id: registry
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
+          reference="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+          [[ "$reference" =~ ^ghcr\.io/${GITHUB_REPOSITORY,,}@sha256:[a-f0-9]{64}$ ]]
+          echo "reference=$reference" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v3.1.7
+      - name: Sign and verify the published image
+        env:
+          IMAGE_REFERENCE: ${{ steps.registry.outputs.reference }}
+        run: |
+          cosign sign --yes "$IMAGE_REFERENCE"
+          cosign verify --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$IMAGE_REFERENCE"
       - name: Publish verified release
         run: gh release edit "$RELEASE_TAG" --draft=false
