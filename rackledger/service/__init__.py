@@ -25,6 +25,7 @@ TRANSITIONS = {
     "cancelled": set(),
 }
 TERMINAL = {"succeeded", "failed", "cancelled"}
+INVALID_TEXT = re.compile(r"[\x00\ud800-\udfff]")
 
 
 class ServiceError(Exception):
@@ -35,7 +36,12 @@ class ServiceError(Exception):
 
 def string(data, key, maximum=128):
     value = data.get(key)
-    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or len(value) > maximum
+        or INVALID_TEXT.search(value)
+    ):
         raise ServiceError(f"{key} must be a nonempty string of at most {maximum} characters")
     return value.strip()
 
@@ -125,7 +131,15 @@ def ingest(session, project, identifier, data):
         {"state", "error"} if kind == "state" else {"order", "name", "state", "duration", "error"}
     )
     if not payload.keys() <= allowed or any(
-        value is not None and type(value) not in (str, int) for value in payload.values()
+        value is not None
+        and (
+            type(value) not in (str, int)
+            or isinstance(value, str)
+            and (len(value) > 4096 or INVALID_TEXT.search(value))
+            or isinstance(value, int)
+            and not -2147483648 <= value <= 2147483647
+        )
+        for value in payload.values()
     ):
         raise ServiceError("Invalid event payload fields")
     prior = session.get(Event, (event_id, project)) or session.get(

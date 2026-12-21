@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Offline — RackLedger</title>
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <section class="login-card">
+      <h1 id="offline-title">You're offline.</h1>
+      <p class="intro" role="status" id="offline-message">Reconnect to retrieve current deployment records.</p>
+      <button type="button" class="button link-button" id="retry">Try again</button>
+      <a class="link-button accent" href="/">Overview</a>
+    </section>
+  </main>
+  <script nonce="{{ nonce }}">
+    let timer;
+    let checking = false;
+    const retry = () => {
+      if (location.pathname === "/offline") location.assign("/");
+      else location.reload();
+    };
+    const update = () => {
+      document.getElementById("offline-title").textContent =
+        navigator.onLine ? "Connection restored" : "You're offline.";
+      document.getElementById("offline-message").textContent =
+        navigator.onLine ? "Try again to retrieve current records." : "Reconnect to retrieve current deployment records.";
+    };
+    const reconnect = async () => {
+      if (checking || !navigator.onLine || location.pathname === "/offline") return;
+      checking = true;
+      try {
+        const response = await fetch("/healthz", {
+          cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(5000)
+        });
+        if (response.ok && navigator.onLine) {
+          retry();
+          return;
+        }
+      } catch {
+        // The browser can report connectivity before the service is reachable.
+      } finally {
+        checking = false;
+      }
+      if (navigator.onLine) timer = setTimeout(reconnect, 2500);
+    };
+    document.getElementById("retry").addEventListener("click", retry);
+    addEventListener("offline", () => {
+      clearTimeout(timer);
+      update();
+    });
+    addEventListener("online", () => {
+      update();
+      reconnect();
+    });
+    update();
+    reconnect();
+  </script>
+</body>
+</html>

@@ -26,3 +26,9 @@ Completed chains can be archived while preserving verification. The management C
 ## Project
 
 Source, setup and roadmap: https://github.com/ahmershahdev/rackledger
+
+Documentation: https://github.com/ahmershahdev/rackledger/wiki
+
+Maintainer: https://ahmershah.dev
+
+Support and security contact: support@ahmershah.dev

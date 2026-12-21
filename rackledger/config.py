@@ -11,6 +11,7 @@ OPTIONS = [
     cfg.BoolOpt("keystone", default=False),
     cfg.IntOpt("rate_limit", default=120, min=1),
     cfg.StrOpt("public_url", default="https://rackledger.ahmershah.dev"),
+    cfg.StrOpt("host", default="127.0.0.1", help="HTTP listening address"),
     cfg.IntOpt("port", default=8000),
     cfg.StrOpt("trusted_proxy", default="", help="IP address of the trusted reverse proxy"),
     cfg.IntOpt("trusted_proxy_count", default=1, min=1),

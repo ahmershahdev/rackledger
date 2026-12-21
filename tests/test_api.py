@@ -266,13 +266,13 @@ class ApiTests(ApiFixture):
     def test_web_security(self):
         first = self.client.get("/")
         self.assertEqual(200, first.status_code)
-        self.assertIn(b"Every deploy.", first.data)
+        self.assertIn(b"Deployment overview", first.data)
         self.assertIn("'strict-dynamic'", first.headers["Content-Security-Policy"])
         self.assertNotEqual(
             first.headers["Content-Security-Policy"],
             self.client.get("/").headers["Content-Security-Policy"],
         )
-        self.assertEqual("no-store", first.headers["Cache-Control"])
+        self.assertEqual("no-store, no-transform", first.headers["Cache-Control"])
         css = re.search(rb'href="(/static/app\.css\?v=[a-f0-9]+)"', first.data)
         self.assertIsNotNone(css)
         with self.client.get(css.group(1).decode()) as response:

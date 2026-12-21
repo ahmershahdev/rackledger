@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import subprocess
@@ -22,8 +23,45 @@ class ProjectConfigurationTests(unittest.TestCase):
             metadata = tomllib.load(stream)
         self.assertIn("rackledger*", metadata["tool"]["setuptools"]["packages"]["find"]["include"])
 
+    def test_benchmark_rejects_invalid_scale(self):
+        from tools import benchmark
+
+        for arguments in (
+            ["--deployments", "0"],
+            ["--events-per-run", "1"],
+            ["--output", "../outside"],
+        ):
+            with (
+                patch.object(sys, "argv", ["benchmark", *arguments]),
+                patch("sys.stderr", new_callable=io.StringIO),
+            ):
+                with self.assertRaises(SystemExit):
+                    benchmark.main()
+
+    def test_benchmark_default_report_path(self):
+        from tools import benchmark
+
+        with (
+            patch.object(sys, "argv", ["benchmark"]),
+            patch.dict(
+                os.environ, {"RACKLEDGER_BENCHMARK_DATABASE_URL": "postgresql://fixture/db"}
+            ),
+            patch.object(benchmark, "run") as run,
+        ):
+            benchmark.main()
+        self.assertEqual(
+            Path("docs/performance.md"), run.call_args.args[-1].relative_to(Path.cwd())
+        )
+
 
 class MigrationTests(unittest.TestCase):
+    def test_offline_migration_sql(self):
+        output = io.StringIO()
+        configuration = Config("alembic.ini", output_buffer=output)
+        with patch.dict(os.environ, {"RACKLEDGER_DATABASE_URL": "postgresql+psycopg://fixture/db"}):
+            command.upgrade(configuration, "head", sql=True)
+        self.assertIn("CREATE TABLE deployments", output.getvalue())
+
     def test_migration_roundtrip(self):
         with tempfile.TemporaryDirectory() as directory:
             url = os.environ.get(

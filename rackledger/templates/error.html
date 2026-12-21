@@ -1,4 +1,4 @@
 {% extends "base.html" %}
-{% block title %}{{ status }} — RackLedger{% endblock %}
+{% block title %}{% if status == 404 %}Page not found{% else %}Request error {{ status }}{% endif %} — RackLedger{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
-{% block content %}<section class="login-card"><span class="eyebrow">Request error / {{ status }}</span><h1>{{ status }}</h1><p class="intro">{{ message }}</p><a class="button link-button" href="{{ url_for('dashboard') }}">Return to overview →</a></section>{% endblock %}
+{% block content %}<section class="login-card"><span class="eyebrow">Error {{ status }}</span><h1>{% if status == 404 %}Page not found{% else %}Request unavailable{% endif %}</h1><p class="intro">{% if status == 404 %}This page could not be found or is unavailable in your workspace.{% else %}{{ message }}{% endif %}</p><a class="button link-button" href="{{ url_for('dashboard') }}">Return to overview →</a></section>{% endblock %}

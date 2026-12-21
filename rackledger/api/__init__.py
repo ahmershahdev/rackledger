@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import Blueprint, Response, current_app, g, jsonify, request
 from sqlalchemy import func, select, tuple_
@@ -80,12 +80,16 @@ def page(session, query, model, ordering=None):
                 parsed = datetime.fromisoformat(stamp)
                 if parsed.tzinfo is None or len(identifier) != 36:
                     raise ValueError("Invalid marker")
+                parsed = parsed.astimezone(timezone.utc)
                 query = query.where(tuple_(*columns) < (parsed, identifier))
-            except ValueError as error:
+            except (ValueError, OverflowError) as error:
                 raise ServiceError("Invalid marker") from error
         elif model in (Step, Event, ArchivedEvent):
             try:
-                query = query.where(columns[0] > int(marker))
+                number = int(marker)
+                if not 0 <= number <= 2147483647:
+                    raise ValueError("Invalid marker")
+                query = query.where(columns[0] > number)
             except ValueError as error:
                 raise ServiceError("Invalid marker") from error
         else:

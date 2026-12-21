@@ -35,6 +35,11 @@ jobs:
       - run: |
           python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
       - run: tox
+      - run: python -m pip_audit -r requirements-dev.txt --disable-pip --require-hashes
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - run: node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 deployment/cloudflare/proxy.test.mjs tests/browser-scripts.test.mjs
 
 
   compose:
@@ -79,3 +84,22 @@ jobs:
       - run: python -m unittest tests.test_functional.ComposeCliTests
       - if: always()
         run: docker compose down
+
+  browser-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
+          python -m pip install --only-binary=:all: --no-deps --no-build-isolation -e .
+          python -m playwright install --with-deps chromium firefox webkit
+      - run: python -m coverage run --parallel-mode -m unittest discover
+      - run: python tools/run_audit.py --rounds 30
+      - run: |
+          python -m coverage combine
+          python -m coverage report --fail-under=100

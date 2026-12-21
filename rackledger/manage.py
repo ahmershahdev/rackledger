@@ -58,20 +58,35 @@ def main():
         print(
             f"Delivered {deliver_webhooks(db, args.project, os.environ['RACKLEDGER_WEBHOOK_URL'], os.environ['RACKLEDGER_WEBHOOK_SECRET'])} webhooks"
         )
-    elif args.command == "verify":
+    else:
         failed = 0
-        with db.transaction() as session:
-            query = select(Deployment).order_by(Deployment.id).execution_options(yield_per=100)
-            if args.deployment:
-                query = query.where(Deployment.id == args.deployment)
-            found = False
-            for deployment in session.scalars(query):
-                found = True
-                valid = verify(session, deployment)
-                print(f"{deployment.id}: {'valid' if valid else 'INVALID'}")
-                failed += not valid
-            if args.deployment and not found:
-                print("Deployment not found")
-                return 1
+        marker = ""
+        found = False
+        while True:
+            with db.transaction() as session:
+                query = (
+                    select(Deployment.id)
+                    .where(Deployment.id > marker)
+                    .order_by(Deployment.id)
+                    .limit(100)
+                )
+                if args.deployment:
+                    query = query.where(Deployment.id == args.deployment)
+                identifiers = list(session.scalars(query))
+            if not identifiers:
+                break
+            for identifier in identifiers:
+                with db.transaction() as session:
+                    deployment = session.scalar(
+                        select(Deployment).where(Deployment.id == identifier).with_for_update()
+                    )
+                    valid = verify(session, deployment)
+                    print(f"{deployment.id}: {'valid' if valid else 'INVALID'}")
+                    failed += not valid
+                    found = True
+            marker = identifiers[-1]
+        if args.deployment and not found:
+            print("Deployment not found")
+            return 1
         return int(bool(failed))
     return 0

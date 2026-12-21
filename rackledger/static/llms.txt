@@ -5,4 +5,6 @@
 - [Overview](https://rackledger.ahmershah.dev/)
 - [About](https://rackledger.ahmershah.dev/about)
 - [Source and installation](https://github.com/ahmershahdev/rackledger)
+- [Project wiki](https://github.com/ahmershahdev/rackledger/wiki)
+- [Security policy](https://github.com/ahmershahdev/rackledger/blob/main/SECURITY.md)
 - [Extended context](https://rackledger.ahmershah.dev/llms-full.txt)

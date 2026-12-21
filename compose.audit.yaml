@@ -1,0 +1,12 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:${RACKLEDGER_AUDIT_DB_PORT:?Set audit database port}:5432"
+  user:
+    profiles: ["audit"]
+    image: ${COMPOSE_PROJECT_NAME}-app
+    entrypoint: ["python", "/audit/workload.py"]
+    volumes:
+      - ./tools/audit_workload.py:/audit/workload.py:ro
+    environment:
+      AUDIT_ENDPOINT: http://app:8000
