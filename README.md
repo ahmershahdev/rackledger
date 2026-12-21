@@ -1,7 +1,44 @@
-# RackLedger
+<div align="center">
+  <img src="rackledger/static/mark.svg" width="88" height="88" alt="RackLedger logo">
+  <h1>RackLedger</h1>
+  <p><strong>Auditable server deployment history</strong></p>
+  <p>Trace every deployment, investigate recurring failures and verify the event chain.</p>
+  <p>
+    <a href="https://rackledger.ahmershah.dev/">Live demo</a> &nbsp;&middot;&nbsp;
+    <a href="https://github.com/ahmershahdev/rackledger/wiki">Documentation</a> &nbsp;&middot;&nbsp;
+    <a href="https://github.com/ahmershahdev/rackledger/releases/latest">Latest release</a> &nbsp;&middot;&nbsp;
+    <a href="docs/roadmap.md">Roadmap</a>
+  </p>
+  <a href="https://github.com/ahmershahdev/rackledger/actions/workflows/ci.yml"><img src="https://github.com/ahmershahdev/rackledger/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/ahmershahdev/rackledger/releases/latest"><img src="https://img.shields.io/github/v/release/ahmershahdev/rackledger?color=3b6145" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3b6145" alt="Apache 2.0 license"></a>
+  <a href="docs/release-audit.md"><img src="https://img.shields.io/badge/branch%20coverage-100%25-3b6145" alt="100% measured branch coverage"></a>
+</div>
 
-A deployment history service for servers. It records who deployed what to which machine, every step that ran, how long
-it took and why it failed, and answers questions about it through a versioned API and a command line.
+RackLedger is a deployment history service for infrastructure operators. It records who deployed what to which machine, execution steps, durations, outcomes and errors. A microversioned API, command line and OpenStackClient extension make the history accessible across deployment tools.
+
+## Preview
+
+<table>
+  <tr>
+    <th width="50%">Deployment overview</th>
+    <th width="50%">Deployment detail</th>
+  </tr>
+  <tr>
+    <td><a href="docs/media/overview.png"><img src="docs/media/overview.png" width="100%" alt="Deployment metrics, filter controls and run history"></a></td>
+    <td><a href="docs/media/deployment.png"><img src="docs/media/deployment.png" width="100%" alt="Deployment metadata, verified event chain and execution steps"></a></td>
+  </tr>
+  <tr>
+    <th>Mobile workspace</th>
+    <th>Project and setup guide</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/media/mobile.png"><img src="docs/media/mobile.png" width="225" alt="Mobile dashboard with responsive status filter"></a></td>
+    <td><a href="docs/media/about.png"><img src="docs/media/about.png" width="100%" alt="About RackLedger and local installation instructions"></a></td>
+  </tr>
+</table>
+
+[Watch the walkthrough](docs/media/walkthrough.webm)
 
 ## The problem
 
@@ -19,16 +56,26 @@ that started them, kept as long as they choose and across more than one deployme
 
 ## Getting started
 
-RackLedger includes a Flask dashboard, deployment API, Python client, and cliff command line. To explore the seeded sample workspace using Python 3.12 or newer:
+RackLedger includes a Flask dashboard, deployment API, Python client, and cliff command line. Explore the seeded sample workspace using Python 3.12 or newer.
 
-    python -m pip install -e ".[dev]"
-    rackledger-serve
+```sh
+git clone https://github.com/ahmershahdev/rackledger.git
+cd rackledger
+python -m pip install -e ".[dev]"
+rackledger-serve
+```
 
 Open http://localhost:8000. By default the local service uses SQLite and loads sample deployments. The public dashboard only exposes the reserved demo project. The authenticated API supports PostgreSQL for production.
 
-![RackLedger deployment overview](docs/media/overview.png)
+### Docker image
 
-[Deployment detail](docs/media/deployment.png) · [Mobile view](docs/media/mobile.png) · [Walkthrough](docs/media/walkthrough.webm)
+The versioned image is published in GitHub Container Registry. Run the isolated sample dashboard:
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/ahmershahdev/rackledger:v1.0.1
+```
+
+Use Docker Compose with PostgreSQL for persistent workspaces.
 
 ## Configuration
 
@@ -109,7 +156,7 @@ See [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [
 
 ## Status
 
-The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.0](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.0) includes a checksummed Linux AMD64 Docker image archive. Download the archive and its checksum, verify it, then import the image with `docker load -i rackledger-v1.0.0-linux-amd64.tar.gz`.
+The complete roadmap is verified, including the million-event PostgreSQL benchmark. [Release v1.0.1](https://github.com/ahmershahdev/rackledger/releases/tag/v1.0.1) includes a checksummed Linux AMD64 Docker image archive and a versioned GHCR image. Download the archive and checksum, run `sha256sum -c rackledger-v1.0.1-linux-amd64.tar.gz.sha256`, then import it with `docker load -i rackledger-v1.0.1-linux-amd64.tar.gz`.
 
 | Milestone | Target | Result |
 |---|---|---|
@@ -119,10 +166,153 @@ The complete roadmap is verified, including the million-event PostgreSQL benchma
 | M4 Analysis and integrity | 2027-05-23 | Answers, not only records. |
 | M5 Documentation and v1.0.0 | 2027-06-20 | Ready for someone else to run. |
 
-## Stack
+## Technology stack
 
-Python, Flask, SQLAlchemy, Alembic, PostgreSQL, oslo.config, oslo.policy, osc-lib and cliff, tox, stestr, Sphinx,
-GitHub Actions, Docker Compose.
+| Layer | Technologies |
+|---|---|
+| Web and HTTP | Python 3.12+, Flask, Jinja, Waitress |
+| Data | SQLAlchemy, PostgreSQL, SQLite, Alembic |
+| OpenStack conventions | oslo.config, oslo.policy, API microversions, Keystone middleware |
+| Operator tools | osc-lib, cliff, Python client, shell emitter, Ansible callback |
+| Operations | Docker Compose, Prometheus metrics, signed webhook outbox |
+| Quality | tox, stestr, coverage.py, Playwright, Ruff, Sphinx, GitHub Actions |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Dashboard"]
+    Clients["CLI / Python client / OpenStackClient"]
+    Producers["Shell / Ansible"]
+    Edge["HTTPS / Cloudflare"]
+    API["Flask HTTP API & dashboard"]
+    Policy["Token / Keystone / oslo.policy"]
+    Service["State machine / idempotent ingest / analytics"]
+    DB[("PostgreSQL / SQLite")]
+    Admin["Management CLI / Ironic importer"]
+    Outbox["Signed webhook delivery"]
+    Browser --> Edge --> API
+    Clients --> API
+    Producers --> API
+    API --> Policy --> Service
+    Service --> DB
+    Admin --> Service
+    Admin --> DB
+    DB --> Outbox
+```
+
+### Entity relationships
+
+```mermaid
+erDiagram
+    SERVER ||--o{ DEPLOYMENT : records
+    DEPLOYMENT ||--o{ STEP : executes
+    DEPLOYMENT ||--o{ EVENT : contains
+    DEPLOYMENT ||--o{ ARCHIVED_EVENT : archives
+    SERVER ||--o{ IRONIC_HISTORY : imports
+    DEPLOYMENT ||--o| WEBHOOK_DELIVERY : queues
+    SERVER {
+        string id PK
+        string project
+        string name
+        datetime created
+    }
+    DEPLOYMENT {
+        string id PK
+        string server_id FK
+        string project
+        string image
+        string actor
+        string source
+        string state
+        datetime started
+        datetime finished
+        int event_count
+        string head_hash
+        bool archived
+    }
+    STEP {
+        string id PK
+        string deployment_id FK
+        int order
+        string name
+        string state
+        int duration
+        text error
+    }
+    EVENT {
+        string id PK
+        string project PK
+        string deployment_id FK
+        int sequence
+        string kind
+        json payload
+        datetime recorded
+        string previous_hash
+        string digest
+    }
+    ARCHIVED_EVENT {
+        string id PK
+        string project PK
+        string deployment_id FK
+        int sequence
+        string kind
+        json payload
+        datetime recorded
+        string previous_hash
+        string digest
+    }
+    IRONIC_HISTORY {
+        string id PK
+        string project PK
+        string server_id FK
+        string node
+        string severity
+        text message
+        datetime created
+    }
+    WEBHOOK_DELIVERY {
+        string id PK
+        string deployment_id FK
+        string project
+        json payload
+        int attempts
+        datetime next_attempt
+        datetime delivered
+    }
+    FAILURE_GROUP {
+        string project PK
+        string fingerprint PK
+        text message
+        int count
+        datetime first_seen
+        datetime last_seen
+    }
+    RATE_BUCKET {
+        string key PK
+        int window PK
+        int count
+    }
+```
+
+Failure groups aggregate normalized errors within a project. Rate buckets track bounded request counts. Both are independent tables; project isolation is enforced in the service and policy layers.
+
+### Deployment lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> running
+    queued --> cancelled
+    running --> succeeded
+    running --> failed
+    running --> cancelled
+    succeeded --> [*]
+    failed --> [*]
+    cancelled --> [*]
+```
+
+Every event points to the preceding SHA-256 digest; the deployment retains its event count and head hash. The verification command checks hot and archived chains.
 
 ## Out of scope
 
@@ -130,8 +320,7 @@ Deploying servers, monitoring live hardware, rack diagrams, billing.
 
 ## License
 
-Apache-2.0.
-
+[Apache-2.0](LICENSE).
 
 ## Hosted demo
 
@@ -146,3 +335,7 @@ Cloudflare routes the canonical hostname to the GitHub-connected production
 origin. Deploy the proxy from deployment/cloudflare with an authenticated
 Wrangler session and the production origin as UPSTREAM_ORIGIN. The proxy
 preserves the configured origin variable on deployment and carries response security and caching headers.
+
+## Container discovery
+
+The public OCI repository is `oci://ghcr.io/ahmershahdev/rackledger`. Release images include Artifact Hub package metadata for optional indexing in its container catalog.
