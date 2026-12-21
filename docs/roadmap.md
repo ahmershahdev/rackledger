@@ -65,3 +65,4 @@ Target: 2027-06-20. Ready for someone else to run.
 - [x] Complete GitHub community files with issue and pull request templates.
 - [x] Run and automate the Docker, multi-user stress, browser, security and coverage audit; improve offline recovery, responsive layouts, metadata, caching, and contributor documentation.
 - [x] Verify live compression negotiation, request identity encoding for private responses, and prevent stale asset caching at the edge.
+- [x] Polish filter styling and portfolio documentation, and verify the v1.0.1 release image with discovery metadata.

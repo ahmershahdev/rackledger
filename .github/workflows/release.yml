@@ -50,14 +50,25 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
           archive="rackledger-$RELEASE_TAG-linux-amd64.tar.gz"
-          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image" .
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes --draft
           fi
           assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
           if grep -Fxq "$archive" <<< "$assets"; then
             gh release download "$RELEASE_TAG" --pattern "$archive"
+            if grep -Fxq "$archive.sha256" <<< "$assets"; then
+              gh release download "$RELEASE_TAG" --pattern "$archive.sha256"
+              sha256sum --check "$archive.sha256"
+            fi
+            docker load -i "$archive"
           else
+            docker build \
+              --label "org.opencontainers.image.version=${RELEASE_TAG#v}" \
+              --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+              --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              --label "io.artifacthub.package.readme-url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RELEASE_TAG/README.md" \
+              --label "io.artifacthub.package.logo-url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RELEASE_TAG/rackledger/static/mark.svg" \
+              -t "$image" .
             docker save "$image" | gzip > "$archive"
             gh release upload "$RELEASE_TAG" "$archive"
           fi
@@ -65,9 +76,26 @@ jobs:
             sha256sum "$archive" > "$archive.sha256"
             gh release upload "$RELEASE_TAG" "$archive.sha256"
           fi
+          sha256sum --check "$archive.sha256"
+          container="$(docker run -d --rm --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -p 127.0.0.1::8000 "$image")"
+          trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+          port="$(docker port "$container" 8000/tcp | cut -d: -f2)"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:$port/healthz" &&
+               curl -fsS "http://127.0.0.1:$port/" -o /tmp/rackledger-release-demo.html &&
+               grep -Fq 'Deployment overview' /tmp/rackledger-release-demo.html; then
+              test "$(docker exec "$container" rackledger --version)" = "rackledger ${RELEASE_TAG#v}"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs "$container"
+          exit 1
       - name: Publish to GitHub Container Registry
-        continue-on-error: true
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
+      - name: Publish verified release
+        run: gh release edit "$RELEASE_TAG" --draft=false

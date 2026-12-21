@@ -71,3 +71,14 @@ Coverage includes RackLedger application code, WSGI, migrations, the Ansible
 callback and the benchmark. Audit orchestration scripts are test harnesses.
 The CI browser audit combines SQLite and PostgreSQL runs and enforces 100%
 coverage.
+
+## v1.0.1 release verification
+
+The release image starts a standalone SQLite demo as a non-root user with a
+read-only root filesystem and temporary writable storage. Release publication
+checks the running dashboard and installed CLI version, verifies the image
+archive checksum, and pushes that same image to GHCR before publishing the
+GitHub release. Its OCI labels include version-specific Artifact Hub metadata.
+
+All three Mermaid diagrams in the README were rendered with Mermaid 13, and the
+themed status dropdown was exercised with Chromium, Firefox and WebKit.

@@ -5,6 +5,7 @@ import os
 import sys
 import unittest
 from contextlib import redirect_stdout
+from importlib.metadata import version
 from unittest.mock import Mock, patch
 
 import requests
@@ -18,6 +19,11 @@ from tests.test_api import ApiFixture
 
 
 class CommandTests(ApiFixture):
+    def test_cli_version_matches_distribution(self):
+        with patch("rackledger.cli.App") as app:
+            cli.main()
+        self.assertEqual(app.call_args.kwargs["version"], version("rackledger"))
+
     def test_management_commands(self):
         db = self.app.extensions["db"]
 

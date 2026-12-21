@@ -1,4 +1,5 @@
 import sys
+from importlib.metadata import version
 
 from cliff.app import App
 from cliff.commandmanager import CommandManager
@@ -128,5 +129,5 @@ def main():
     }.items():
         manager.add_command(name, command)
     return App(
-        description="RackLedger deployment history", version="1.0.0", command_manager=manager
+        description="RackLedger deployment history", version=version("rackledger"), command_manager=manager
     ).run(sys.argv[1:])

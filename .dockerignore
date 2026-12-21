@@ -7,3 +7,7 @@
 __pycache__
 .env
 tests
+audit-results
+.wrangler
+.coverage*
+.ruff_cache

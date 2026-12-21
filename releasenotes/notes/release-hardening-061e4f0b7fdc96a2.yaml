@@ -1,0 +1,10 @@
+---
+features:
+  - Adds responsive dashboard refinements, themed filters, canonical deployment links,
+    and offline recovery.
+  - Adds five-operator Docker and cross-browser verification with complete measured
+    application branch coverage.
+fixes:
+  - Bounds malformed inputs, improves concurrent integrity verification and
+    hardens private response caching and compression.
+  - Publishes versioned container metadata for OCI registries and Artifact Hub.
